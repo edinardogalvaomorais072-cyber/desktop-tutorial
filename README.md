@@ -1,5 +1,14 @@
-# Welcome to GitHub Desktop!
+# Desktop Tutorial
 
-This is your README. READMEs are where you can communicate what your project is and how to use it.
+Repositório para desenvolvimento de sites.
 
-Write your name on line 6, save it, and then head back to GitHub Desktop.
+## Status
+Projeto em fase inicial. A stack e a forma de publicação ainda serão definidas.
+
+## Estrutura
+Por enquanto o repositório contém apenas este README. Novas pastas e instruções
+de uso serão adicionadas conforme os sites forem desenvolvidos.
+
+## Como contribuir
+1. Crie uma branch a partir da `main`.
+2. Faça suas alterações e abra um pull request.
