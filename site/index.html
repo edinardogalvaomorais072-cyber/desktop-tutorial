@@ -53,18 +53,61 @@
     <section class="motor" id="motor" aria-labelledby="motor-titulo" data-cena="motor">
       <div class="motor__texto">
         <h2 id="motor-titulo">Seis cilindros, aspirado, até 9.000 rpm.</h2>
-        <p>Sem turbo. O motor boxer de 4,0 litros fica atrás do eixo traseiro, entrega 525 cv e só pede troca de marcha perto de nove mil giros. Segure o botão para sentir a subida.</p>
+        <p>Sem turbo. O motor boxer de 4,0 litros fica atrás do eixo traseiro, entrega 525 cv e só pede troca de marcha perto de nove mil giros. Segure o pedal para sentir a subida.</p>
       </div>
 
       <div class="conta-giros">
-        <p class="conta-giros__leitura"><output id="rpm">1.000</output> rpm</p>
-        <div class="conta-giros__barra" aria-hidden="true">
-          <div class="conta-giros__preenchido" id="barra"></div>
+        <div class="conta-giros__relogio">
+        <svg class="conta-giros__mostrador" viewBox="0 0 300 300" aria-hidden="true">
+          <path class="cg-trilho" d="M59.5 240.5 A128 128 0 1 1 240.5 240.5"/>
+          <path class="cg-vermelho" d="M269.8 182.1 A124 124 0 0 1 237.7 237.7"/>
+          <line class="cg-traco cg-traco--maior" x1="56.7" y1="243.3" x2="68.0" y2="232.0"/>
+          <text class="cg-num" x="87.7" y="217.7">0</text>
+          <line class="cg-traco" x1="35.7" y1="216.0" x2="42.6" y2="212.0"/>
+          <line class="cg-traco cg-traco--maior" x1="22.5" y1="184.2" x2="38.0" y2="180.0"/>
+          <text class="cg-num" x="62.7" y="179.0">1</text>
+          <line class="cg-traco" x1="18.0" y1="150.0" x2="26.0" y2="150.0"/>
+          <line class="cg-traco cg-traco--maior" x1="22.5" y1="115.8" x2="38.0" y2="120.0"/>
+          <text class="cg-num" x="59.9" y="131.5">2</text>
+          <line class="cg-traco" x1="35.7" y1="84.0" x2="42.6" y2="88.0"/>
+          <line class="cg-traco cg-traco--maior" x1="56.7" y1="56.7" x2="68.0" y2="68.0"/>
+          <text class="cg-num" x="82.1" y="88.0">3</text>
+          <line class="cg-traco" x1="84.0" y1="35.7" x2="88.0" y2="42.6"/>
+          <line class="cg-traco cg-traco--maior" x1="115.8" y1="22.5" x2="120.0" y2="38.0"/>
+          <text class="cg-num" x="124.7" y="61.6">4</text>
+          <line class="cg-traco" x1="150.0" y1="18.0" x2="150.0" y2="26.0"/>
+          <line class="cg-traco cg-traco--maior" x1="184.2" y1="22.5" x2="180.0" y2="38.0"/>
+          <text class="cg-num" x="175.3" y="61.6">5</text>
+          <line class="cg-traco" x1="216.0" y1="35.7" x2="212.0" y2="42.6"/>
+          <line class="cg-traco cg-traco--maior" x1="243.3" y1="56.7" x2="232.0" y2="68.0"/>
+          <text class="cg-num" x="217.9" y="88.0">6</text>
+          <line class="cg-traco" x1="264.3" y1="84.0" x2="257.4" y2="88.0"/>
+          <line class="cg-traco cg-traco--maior" x1="277.5" y1="115.8" x2="262.0" y2="120.0"/>
+          <text class="cg-num" x="240.1" y="131.5">7</text>
+          <line class="cg-traco" x1="282.0" y1="150.0" x2="274.0" y2="150.0"/>
+          <line class="cg-traco cg-traco--maior cg-traco--limite" x1="277.5" y1="184.2" x2="262.0" y2="180.0"/>
+          <text class="cg-num cg-num--limite" x="237.3" y="179.0">8</text>
+          <line class="cg-traco cg-traco--limite" x1="264.3" y1="216.0" x2="257.4" y2="212.0"/>
+          <line class="cg-traco cg-traco--maior cg-traco--limite" x1="243.3" y1="243.3" x2="232.0" y2="232.0"/>
+          <text class="cg-num cg-num--limite" x="212.3" y="217.7">9</text>
+          <text class="cg-unidade" x="150" y="196">×1000 rpm</text>
+          <g class="cg-ponteiro" id="ponteiro"><path d="M146 150 L150 36 L154 150 Z"/><circle cx="150" cy="150" r="13"/></g>
+        </svg>
+          <p class="conta-giros__leitura"><output id="rpm">1.000</output> rpm</p>
         </div>
-        <ol class="conta-giros__escala" aria-hidden="true">
-          <li>1</li><li>2</li><li>3</li><li>4</li><li>5</li><li>6</li><li>7</li><li>8</li><li>9</li>
-        </ol>
-        <button class="botao botao--contorno" id="acelerar" type="button">Segure para acelerar</button>
+        <button class="pedal" id="acelerar" type="button" aria-label="Segure para acelerar">
+          <svg viewBox="0 0 120 230" aria-hidden="true">
+            <defs>
+              <linearGradient id="pedal-metal" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#5d6268"/><stop offset=".55" stop-color="#34373b"/><stop offset="1" stop-color="#1f2124"/>
+              </linearGradient>
+            </defs>
+            <path class="pedal__haste" d="M52 0 H68 L66 70 H54 Z"/>
+            <path class="pedal__base" d="M30 66 Q60 58 90 66 L98 206 Q60 218 22 206 Z" fill="url(#pedal-metal)"/>
+            <g class="pedal__frisos"><line x1="34" y1="74" x2="30.9" y2="198"/><line x1="41" y1="74" x2="38.7" y2="198"/><line x1="48" y1="74" x2="46.6" y2="198"/><line x1="55" y1="74" x2="54.4" y2="198"/><line x1="62" y1="74" x2="62.2" y2="198"/><line x1="69" y1="74" x2="70.1" y2="198"/><line x1="76" y1="74" x2="77.9" y2="198"/><line x1="83" y1="74" x2="85.8" y2="198"/></g>
+          </svg>
+          <span class="pedal__rotulo">Segure o pedal</span>
+        </button>
       </div>
     </section>
 

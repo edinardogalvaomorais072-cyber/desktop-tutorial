@@ -164,44 +164,78 @@ a { color: inherit; }
 .motor h2 { font-size: var(--t-2); max-width: 19ch; }
 .motor__texto p { margin-top: 1.25rem; color: var(--cinza); max-width: 46ch; }
 
-.conta-giros__leitura { font-family: var(--titulo); font-weight: 600; font-size: 1.25rem; color: var(--cinza); }
+.conta-giros {
+  display: grid;
+  grid-template-columns: minmax(0, 19rem) 6.5rem;
+  align-items: end;
+  gap: 1.5rem 2rem;
+}
+.conta-giros__relogio { position: relative; }
+.conta-giros__mostrador { display: block; width: 100%; height: auto; overflow: visible; }
+.cg-trilho { fill: none; stroke: var(--linha); stroke-width: 2; }
+.cg-vermelho { fill: none; stroke: var(--lanterna); stroke-width: 8; }
+.cg-traco { stroke: var(--cinza); stroke-width: 2; stroke-linecap: round; }
+.cg-traco--maior { stroke: var(--giz); stroke-width: 3.5; }
+.cg-traco--limite { stroke: var(--lanterna); }
+.cg-num { fill: var(--giz); font: 800 24px var(--titulo); text-anchor: middle; }
+.cg-num--limite { fill: var(--lanterna); }
+.cg-unidade { fill: var(--cinza); font: 600 13px var(--texto); text-anchor: middle; }
+.cg-ponteiro {
+  fill: var(--giz);
+  transform-origin: 150px 150px;
+  transform: rotate(var(--giro, -135deg));
+}
+.cg-ponteiro circle { fill: var(--grafite); stroke: var(--giz); stroke-width: 3; }
+.conta-giros.no-limite .cg-ponteiro { fill: var(--lanterna); }
+.conta-giros.no-limite .cg-ponteiro circle { stroke: var(--lanterna); }
+.conta-giros__leitura {
+  position: absolute;
+  left: 0; right: 0; bottom: 2%;
+  text-align: center;
+  font-family: var(--titulo);
+  font-weight: 600;
+  font-size: 1rem;
+  color: var(--cinza);
+}
 .conta-giros__leitura output {
   font-weight: 800;
-  font-size: clamp(3.5rem, 2rem + 5vw, 5.5rem);
+  font-size: clamp(2rem, 1.4rem + 2vw, 2.75rem);
   color: var(--giz);
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
-.conta-giros__barra {
-  position: relative;
-  margin-top: 1rem;
-  height: 14px;
-  background:
-    linear-gradient(to right, transparent calc(87.5% - 1px), var(--lanterna) calc(87.5% - 1px)) ,
-    var(--grafite);
-  border-radius: 2px;
-  overflow: hidden;
-}
-.conta-giros__preenchido {
-  position: absolute; inset: 0;
-  background: var(--giz);
-  transform-origin: left;
-  transform: scaleX(0);
-}
-.conta-giros.no-limite .conta-giros__preenchido { background: var(--lanterna); }
-.conta-giros__escala {
-  list-style: none;
-  margin: .5rem 0 0;
+.conta-giros.no-limite .conta-giros__leitura output { color: var(--lanterna); }
+
+/* Pedal de acelerador: afunda enquanto é segurado */
+.pedal {
+  display: grid;
+  justify-items: center;
+  gap: .6rem;
   padding: 0;
-  display: flex;
-  justify-content: space-between;
-  font-family: var(--titulo);
-  font-weight: 600;
+  background: none;
+  border: 0;
   color: var(--cinza);
-  font-size: .95rem;
+  font: 500 .9rem var(--texto);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  -webkit-touch-callout: none;
 }
-.conta-giros__escala li:last-child { color: var(--lanterna); }
-.conta-giros .botao { margin-top: 2rem; }
+.pedal svg {
+  width: 100%;
+  height: auto;
+  transform-origin: 50% 100%;
+  transition: transform .12s ease-out, filter .12s ease-out;
+  filter: drop-shadow(0 10px 12px rgb(0 0 0 / .55));
+}
+.pedal__haste { fill: #141516; }
+.pedal__base { stroke: #6b7076; stroke-width: 1.5; }
+.pedal__frisos line { stroke: #121314; stroke-width: 3; stroke-linecap: round; }
+.pedal:hover .pedal__base { stroke: var(--giz); }
+.pedal.ativo svg { transform: perspective(300px) rotateX(28deg); filter: drop-shadow(0 3px 4px rgb(0 0 0 / .6)); }
+.pedal.ativo .pedal__rotulo { color: var(--giz); }
+.pedal:focus-visible { outline: 2px solid var(--giz); outline-offset: 6px; border-radius: 6px; }
 
 /* Pista ---------------------------------------------------------------- */
 .pista {
@@ -292,6 +326,7 @@ a { color: inherit; }
 }
 @media (max-width: 560px) {
   .topo nav a:not(.botao) { display: none; }
+  .conta-giros { grid-template-columns: minmax(0, 1fr) 5rem; gap: 1rem; }
   .carro-3d { aspect-ratio: 4 / 3; margin-top: 5rem; }
   .carro-3d__controles { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
   .botao--chip { padding: .7rem .5rem; font-size: .9rem; }

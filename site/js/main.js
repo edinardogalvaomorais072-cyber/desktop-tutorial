@@ -1,11 +1,11 @@
-// Conta-giros: segurar o botão sobe o giro até 9.000 rpm; soltar faz voltar à lenta.
+// Conta-giros: segurar o pedal sobe o giro até 9.000 rpm; soltar faz voltar à lenta.
 const MIN = 1000;
 const MAX = 9000;
 const LIMITE = 8000; // começo da faixa vermelha
 
 const botao = document.getElementById("acelerar");
 const saida = document.getElementById("rpm");
-const barra = document.getElementById("barra");
+const ponteiro = document.getElementById("ponteiro");
 const painel = botao.closest(".conta-giros");
 
 let rpm = MIN;
@@ -16,8 +16,8 @@ let quadro = null;
 const formato = new Intl.NumberFormat("pt-BR");
 
 function desenhar() {
-  const fracao = (rpm - MIN) / (MAX - MIN);
-  barra.style.transform = `scaleX(${fracao})`;
+  // o mostrador vai de 0 a 9 mil rpm em 270 graus
+  ponteiro.style.setProperty("--giro", `${-135 + (rpm / MAX) * 270}deg`);
   saida.textContent = formato.format(Math.round(rpm / 50) * 50);
   painel.classList.toggle("no-limite", rpm >= LIMITE);
 }
