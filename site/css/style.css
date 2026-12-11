@@ -114,10 +114,7 @@ a { color: inherit; }
   aspect-ratio: 2 / 1;
   margin-top: clamp(4rem, 12vw, 9rem);
   animation: chegar 1.1s .25s cubic-bezier(.2, .7, .2, 1) both;
-  cursor: grab;
-  touch-action: pan-y;
 }
-.carro-3d:active { cursor: grabbing; }
 .carro-3d__foto, .carro-3d canvas {
   position: absolute;
   inset: 0;
@@ -254,6 +251,36 @@ a { color: inherit; }
   padding: 2rem var(--margem) 3rem;
   font-size: .85rem;
   color: var(--cinza);
+}
+
+/* Carro fixo ao fundo: entra quando o modelo 3D carrega (html.tem-3d) ----- */
+.palco-3d { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.palco-3d canvas { display: block; width: 100%; height: 100%; }
+.aviso, .topo, .hero, .motor, .pista, .test-drive, .rodape { position: relative; }
+.tem-3d .hero__numero { position: relative; z-index: -1; }
+.tem-3d .carro-3d__foto { visibility: hidden; }
+
+@media (min-width: 860px) {
+  .tem-3d .motor,
+  .tem-3d .pista,
+  .tem-3d .test-drive { min-height: 100vh; align-content: center; }
+  .tem-3d .motor { grid-template-columns: minmax(0, 30rem); gap: 3rem; }
+  .tem-3d .pista { display: grid; }
+  .tem-3d .pista__dentro { justify-self: end; max-width: 30rem; }
+  .tem-3d .detalhes { grid-template-columns: 1fr; gap: 1.75rem; }
+  .tem-3d .test-drive { background: none; display: grid; border-top: 1px solid var(--linha); }
+  .tem-3d .test-drive__dentro { width: 100%; }
+  .tem-3d #form-td { grid-template-columns: minmax(0, 24rem); }
+  .tem-3d #form-td .botao { justify-self: start; }
+}
+@media (max-width: 859px) {
+  /* no celular o carro ocupa a metade de cima e o texto passa num painel por baixo */
+  .tem-3d .motor, .tem-3d .pista, .tem-3d .test-drive { padding-top: 58vh; background: none; }
+  .tem-3d .motor > *, .tem-3d .pista__dentro, .tem-3d .test-drive__dentro {
+    background: rgb(26 28 30 / .9);
+    border-radius: 6px;
+    padding: 1.25rem;
+  }
 }
 
 /* Responsivo ------------------------------------------------------------ */
