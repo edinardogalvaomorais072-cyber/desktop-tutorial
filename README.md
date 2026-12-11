@@ -6,8 +6,8 @@ Repositório para desenvolvimento de sites.
 Projeto em fase inicial. A stack e a forma de publicação ainda serão definidas.
 
 ## Estrutura
-Por enquanto o repositório contém apenas este README. Novas pastas e instruções
-de uso serão adicionadas conforme os sites forem desenvolvidos.
+- `site/`: primeira versão de um site estático (HTML, CSS e JS puros, sem build).
+  Para ver, abra `site/index.html` no navegador.
 
 ## Como contribuir
 1. Crie uma branch a partir da `main`.
