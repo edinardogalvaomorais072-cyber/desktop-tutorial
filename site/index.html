@@ -19,6 +19,7 @@
     <a class="marca" href="#">GT3 RS <span>estudo</span></a>
     <nav aria-label="Principal">
       <a href="#motor">Motor</a>
+      <a href="#engenharia">Engenharia</a>
       <a href="#pista">Pista</a>
       <a class="botao botao--pequeno" href="#test-drive">Agendar test drive</a>
     </nav>
@@ -111,6 +112,36 @@
       </div>
     </section>
 
+    <section class="engenharia" id="engenharia" aria-labelledby="eng-titulo">
+      <div class="engenharia__palco">
+        <div class="motor-3d" id="motor-3d" data-modelo="modelo/motor-f6.glb">
+          <img class="motor-3d__foto" src="img/motor-3d.webp" width="681" height="483" alt="Ilustração em 3D de um motor boxer de seis cilindros, com coletores cromados e tampas vermelhas.">
+        </div>
+        <div class="engenharia__texto">
+          <h2 id="eng-titulo">Por dentro do boxer</h2>
+          <p class="engenharia__nota">Role para desmontar o motor. O modelo é uma ilustração de um seis cilindros boxer, não o motor do GT3 RS.</p>
+          <ol class="etapas" id="etapas">
+            <li class="etapa ativa">
+              <h3>Deitado e baixo</h3>
+              <p>Os cilindros ficam deitados, três de cada lado. O motor ocupa menos altura, e o centro de gravidade do carro desce junto.</p>
+            </li>
+            <li class="etapa">
+              <h3>Pistões que se anulam</h3>
+              <p>Cada pistão tem um par do outro lado, que se move no sentido oposto. As vibrações se cancelam, e o motor gira liso até 9.000 rpm.</p>
+            </li>
+            <li class="etapa">
+              <h3>Uma borboleta por cilindro</h3>
+              <p>No GT3 RS, cada cilindro tem a sua entrada de ar. O acelerador responde na hora, sem esperar o ar encher um coletor grande.</p>
+            </li>
+            <li class="etapa">
+              <h3>Óleo e escape</h3>
+              <p>O óleo fica num tanque separado, o cárter seco, e não foge da bomba nas curvas fortes. Do outro lado, os gases seguem por coletores próprios até a saída.</p>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
     <section class="pista" id="pista" aria-labelledby="pista-titulo" data-cena="pista">
       <div class="pista__dentro">
       <h2 id="pista-titulo">Pensado volta a volta</h2>
@@ -160,6 +191,7 @@
   <footer class="rodape">
     <p>Projeto conceitual de estudo, sem fins comerciais. Porsche, 911 e GT3 RS são marcas da Porsche AG.</p>
     <p>Modelo 3D: <a href="https://sketchfab.com/3d-models/porsche-911-gt3-rs-992-70bf9c89c71442149009193233de43d5">“Porsche 911 GT3 RS (992)”</a>, de DR1KING100K, sob licença <a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br">CC BY 4.0</a>. Alterado para este estudo: novas cores, sem emblemas, menos polígonos e animações de portas, capô e giro.</p>
+    <p>Motor 3D: <a href="https://sketchfab.com/3d-models/f6-boxer-engine-5700259eeb494b8f8a0b8f63486c59cc">“F6 Boxer Engine”</a>, de Scuderia Morello, sob licença <a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br">CC BY 4.0</a>. Alterado para este estudo: peças agrupadas para a vista explodida e menos brilho nos metais.</p>
   </footer>
 
   <script src="js/main.js"></script>

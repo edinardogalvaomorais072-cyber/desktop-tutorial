@@ -83,6 +83,7 @@ function iniciar() {
   // Onde fica cada seção: a câmera vai de uma parada à outra conforme o meio
   // da tela passa do meio de uma seção para o da seguinte.
   const secoes = [...document.querySelectorAll("[data-cena]")];
+  const engenharia = document.getElementById("engenharia");
   const suave = (t) => t * t * (3 - 2 * t);
   function lerRolagem() {
     const meio = altura / 2;
@@ -106,6 +107,13 @@ function iniciar() {
     pedido.lado = estreito ? 0 : mix(a.lado, b.lado);
     pedido.portas = mix(a.portas, b.portas);
     pedido.capo = mix(a.capo, b.capo);
+    // na seção de engenharia o carro some para dar lugar ao motor
+    if (engenharia) {
+      const r = engenharia.getBoundingClientRect();
+      const entra = Math.min(1, Math.max(0, (altura * 0.7 - r.top) / (altura * 0.4)));
+      const sai = Math.min(1, Math.max(0, (r.bottom - altura * 0.3) / (altura * 0.4)));
+      palco.style.opacity = String(1 - Math.min(entra, sai));
+    }
   }
 
   let mixer = null, raiz = null;

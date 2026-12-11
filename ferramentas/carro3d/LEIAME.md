@@ -1,6 +1,6 @@
 # Visualizador 3D do GT3 RS
 
-`carro3d.js` é o código do carro 3D da landing. Ele é empacotado junto com o three.js em `site/js/carro3d.min.js`:
+`carro3d.js` (carro do topo) e `motor3d.js` (motor da seção de engenharia) são o código 3D da landing. `entrada.js` junta os dois, e eles são empacotados com o three.js em `site/js/carro3d.min.js`:
 
 ```sh
 cd ferramentas/carro3d
