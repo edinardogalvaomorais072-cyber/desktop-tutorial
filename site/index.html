@@ -28,67 +28,20 @@
     <section class="hero" aria-labelledby="titulo">
       <p class="hero__numero" aria-hidden="true">911</p>
 
-      <svg class="carro" viewBox="0 0 1000 380" role="img" aria-labelledby="carro-desc">
-        <title id="carro-desc">Ilustração de perfil de um cupê esportivo grafite com asa traseira alta</title>
-        <defs>
-          <linearGradient id="pintura" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#4a4e53"/>
-            <stop offset=".45" stop-color="#2f3235"/>
-            <stop offset="1" stop-color="#1d1f21"/>
-          </linearGradient>
-          <linearGradient id="vidro" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stop-color="#3b4046"/>
-            <stop offset="1" stop-color="#121416"/>
-          </linearGradient>
-          <radialGradient id="sombra" cx=".5" cy=".5" r=".5">
-            <stop offset="0" stop-color="#000" stop-opacity=".7"/>
-            <stop offset="1" stop-color="#000" stop-opacity="0"/>
-          </radialGradient>
-        </defs>
+      <div class="carro-3d" id="carro-3d" data-modelo="modelo/gt3rs.glb">
+        <img class="carro-3d__foto" src="img/gt3rs-3d.webp" width="1600" height="900"
+             alt="911 GT3 RS grafite visto de três quartos pela frente, com rodas pretas e asa traseira alta">
+      </div>
 
-        <ellipse cx="505" cy="328" rx="470" ry="26" fill="url(#sombra)"/>
-
-        <!-- asa traseira (pescoço de cisne) -->
-        <g fill="#25282b">
-          <path d="M842 206 L872 140 L884 140 L858 210 Z"/>
-          <path d="M888 214 L910 140 L922 140 L904 218 Z"/>
-          <path d="M818 128 C860 120 920 114 966 112 L968 130 C924 133 866 140 822 146 Z"/>
-          <path d="M958 104 L972 104 L974 142 L960 142 Z" fill="#1b1d1f"/>
-        </g>
-
-        <!-- carroceria -->
-        <path fill="url(#pintura)" d="M58 300 L60 274 C62 252 80 240 112 234 C172 222 232 206 300 200 C340 196 370 192 396 186 C440 142 486 112 560 106 C640 102 702 122 772 166 C832 200 882 212 926 224 C946 230 954 250 952 272 L950 300 L836 300 A76 76 0 0 0 684 300 L294 300 A78 78 0 0 0 138 300 Z"/>
-
-        <!-- brilho do ombro -->
-        <path d="M300 214 C420 206 560 204 700 196 C780 192 860 214 930 236" fill="none" stroke="#6b7076" stroke-width="2" opacity=".55"/>
-
-        <!-- vidros -->
-        <path fill="url(#vidro)" d="M412 184 C452 146 494 124 560 118 C590 117 606 118 612 119 L614 184 Z"/>
-        <path fill="url(#vidro)" d="M626 120 C664 126 690 140 716 166 L718 184 L628 184 Z"/>
-
-        <!-- detalhes -->
-        <path d="M470 200 L470 290" stroke="#1a1c1e" stroke-width="2"/>
-        <path d="M620 192 L640 192" stroke="#6b7076" stroke-width="3" stroke-linecap="round"/>
-        <path d="M670 212 C690 206 712 206 730 214 L722 246 C706 240 690 240 676 244 Z" fill="#141617"/>
-        <path d="M206 212 L262 206 M210 220 L264 214 M214 228 L266 222" stroke="#141617" stroke-width="4" stroke-linecap="round"/>
-        <ellipse cx="114" cy="246" rx="20" ry="11" fill="#cfd3d6" opacity=".85"/>
-        <path d="M930 236 L950 240 L950 248 L928 245 Z" fill="#d8322a"/>
-        <path d="M294 296 L684 296" stroke="#141617" stroke-width="10"/>
-
-        <!-- rodas -->
-        <g transform="translate(216 300)">
-          <circle r="64" fill="#0f1011"/>
-          <circle r="46" fill="#1c1e20" stroke="#3a3e42" stroke-width="3"/>
-          <circle r="34" fill="none" stroke="#2e3134" stroke-width="18" stroke-dasharray="7 7.2"/>
-          <circle r="9" fill="#5a5f64"/>
-        </g>
-        <g transform="translate(760 300)">
-          <circle r="66" fill="#0f1011"/>
-          <circle r="47" fill="#1c1e20" stroke="#3a3e42" stroke-width="3"/>
-          <circle r="35" fill="none" stroke="#2e3134" stroke-width="18" stroke-dasharray="7 7.3"/>
-          <circle r="9" fill="#5a5f64"/>
-        </g>
-      </svg>
+      <div class="carro-3d__painel">
+        <div class="carro-3d__controles" role="group" aria-label="Mexer no carro 3D">
+          <button class="botao botao--chip" type="button" data-animacao="Porta_Esquerda_Abrir" data-rotulo="Abrir porta esquerda" data-rotulo-ativo="Fechar porta esquerda" aria-pressed="false" disabled>Abrir porta esquerda</button>
+          <button class="botao botao--chip" type="button" data-animacao="Porta_Direita_Abrir" data-rotulo="Abrir porta direita" data-rotulo-ativo="Fechar porta direita" aria-pressed="false" disabled>Abrir porta direita</button>
+          <button class="botao botao--chip" type="button" data-animacao="Capo_Abrir" data-rotulo="Abrir capô" data-rotulo-ativo="Fechar capô" aria-pressed="false" disabled>Abrir capô</button>
+          <button class="botao botao--chip" type="button" data-animacao="Giro_360" data-rotulo="Girar 360°" data-rotulo-ativo="Parar de girar" aria-pressed="false" disabled>Girar 360°</button>
+        </div>
+        <p class="carro-3d__estado" id="carro-estado" role="status">Carregando o modelo 3D…</p>
+      </div>
 
       <div class="hero__texto">
         <h1 id="titulo">GT3 RS</h1>
@@ -160,9 +113,11 @@
   </main>
 
   <footer class="rodape">
-    <p>Projeto conceitual de estudo, sem fins comerciais. Porsche, 911 e GT3 RS são marcas da Porsche AG. A ilustração do carro foi desenhada para este estudo.</p>
+    <p>Projeto conceitual de estudo, sem fins comerciais. Porsche, 911 e GT3 RS são marcas da Porsche AG.</p>
+    <p>Modelo 3D: <a href="https://sketchfab.com/3d-models/porsche-911-gt3-rs-992-70bf9c89c71442149009193233de43d5">“Porsche 911 GT3 RS (992)”</a>, de DR1KING100K, sob licença <a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br">CC BY 4.0</a>. Alterado para este estudo: novas cores, sem emblemas, menos polígonos e animações de portas, capô e giro.</p>
   </footer>
 
   <script src="js/main.js"></script>
+  <script type="module" src="js/carro3d.min.js"></script>
 </body>
 </html>

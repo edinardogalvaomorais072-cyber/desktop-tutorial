@@ -105,14 +105,46 @@ a { color: inherit; }
   user-select: none;
   animation: surgir 1.4s ease-out both;
 }
-.carro {
+/* Carro 3D: o canvas fica por cima da foto e só aparece quando o modelo carrega */
+.carro-3d {
   grid-area: 1 / 1;
   align-self: end;
-  width: min(100%, 62rem);
-  height: auto;
-  margin-top: clamp(4rem, 13vw, 11rem);
+  position: relative;
+  width: min(100%, 66rem);
+  aspect-ratio: 2 / 1;
+  margin-top: clamp(4rem, 12vw, 9rem);
   animation: chegar 1.1s .25s cubic-bezier(.2, .7, .2, 1) both;
+  cursor: grab;
+  touch-action: pan-y;
 }
+.carro-3d:active { cursor: grabbing; }
+.carro-3d__foto, .carro-3d canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.carro-3d__foto { object-fit: contain; transition: opacity .6s ease; }
+.carro-3d canvas { opacity: 0; transition: opacity .6s ease; outline: none; }
+.carro-3d--pronto canvas { opacity: 1; }
+.carro-3d--pronto .carro-3d__foto { opacity: 0; }
+.carro-3d--falhou { cursor: default; }
+
+.carro-3d__painel { display: grid; justify-items: center; gap: .75rem; margin-top: .5rem; }
+.carro-3d__controles { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; }
+.carro-3d__estado { color: var(--cinza); font-size: .9rem; min-height: 1.4em; }
+
+.botao--chip {
+  background: transparent;
+  color: var(--giz);
+  border: 1px solid var(--linha);
+  padding: .7rem 1.1rem;
+  font-size: .95rem;
+  border-radius: 999px;
+}
+.botao--chip:hover { background: var(--grafite); color: var(--giz); border-color: var(--cinza); }
+.botao--chip[aria-pressed="true"] { background: var(--giz); color: var(--asfalto); border-color: var(--giz); }
+.botao--chip:disabled { opacity: .45; cursor: progress; }
 .hero__texto { margin-top: 1rem; display: grid; justify-items: center; gap: 1rem; }
 .hero h1 { font-size: var(--t-3); letter-spacing: .01em; }
 .hero__texto p { color: var(--cinza); font-size: var(--t-1); max-width: 30ch; }
@@ -233,6 +265,9 @@ a { color: inherit; }
 }
 @media (max-width: 560px) {
   .topo nav a:not(.botao) { display: none; }
+  .carro-3d { aspect-ratio: 4 / 3; margin-top: 5rem; }
+  .carro-3d__controles { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .botao--chip { padding: .7rem .5rem; font-size: .9rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
