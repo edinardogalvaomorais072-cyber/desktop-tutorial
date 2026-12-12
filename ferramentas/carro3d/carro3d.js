@@ -13,6 +13,7 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 import { montarEstudio, manchaSuave } from "./luz.js";
 import { criarReflexo } from "./reflexo.js";
 import { prepararCores, comporFoto } from "./configurador.js";
+import { criarVento } from "./vento.js";
 
 const lugar = document.getElementById("carro-3d");      // espaço do carro no topo (tem a foto de espera)
 const aviso = document.getElementById("carro-estado");
@@ -56,7 +57,7 @@ const CENAS = {
   cambio:    { dir: [-1, 0.35, 0.3],     dist: 4.6, alvo: [-0.3, 0.75, 0.1],  lado: -1, portas: 1, capo: 0, local: 1, subir: 0.26 },
   suspensao: { dir: [-0.55, 0.1, 0.83],  dist: 3.8, alvo: [-0.8, 0.38, 1.2],  lado: -1, portas: 0, capo: 0, local: 1, subir: 0.26 },
   freios:    { dir: [-0.97, 0.12, -0.2], dist: 3.6, alvo: [-0.8, 0.36, -1.25], lado: -1, portas: 0, capo: 0, local: 1, subir: 0.26 },
-  aero:      { dir: [-0.5, 0.6, 0.62],   dist: 9.5, alvo: [0, 0.7, 0.2],      lado: -1, portas: 0, capo: 0, local: 1, subir: 0.26 },
+  aero:      { dir: [-0.6, 0.42, -0.68], dist: 11, alvo: [0, 0.65, -0.3],     lado: -1, portas: 0, capo: 0, local: 1, subir: 0.26 },
   assist:    { dir: [-0.38, 0.92, 0.03], dist: 12.5, alvo: [0, 0.3, 0],        lado: -1, portas: 0, capo: 0, local: 1, subir: 0.26 },
   // Monte o seu: o carro gira devagar; ao escolher uma cor, ele para e a
   // câmera vai à lateral (pintura) ou até a roda dianteira (rodas e pinças).
@@ -255,6 +256,9 @@ function iniciar() {
     pesoMonte = sa === sb ? +(sa.dataset.cena === "monte")
       : (sa.dataset.cena === "monte" ? 1 - t : 0) + (sb.dataset.cena === "monte" ? t : 0);
     if (pesoMonte < 0.05 && focoMonte !== "monte") { focoMonte = "monte"; clearTimeout(voltaFoco); }
+    // as linhas de vento só aparecem na parada da aerodinâmica
+    pesoAero = sa === sb ? +(sa.dataset.cena === "aero")
+      : (sa.dataset.cena === "aero" ? 1 - t : 0) + (sb.dataset.cena === "aero" ? t : 0);
     const a = CENAS[nomeA];
     const b = CENAS[nomeB];
     const mix = (x, y) => x + (y - x) * t;
@@ -315,6 +319,8 @@ function iniciar() {
     raiz.add(contato); // gira junto com o carro
     acenderLuzes(caixa);
     cores = prepararCores(raiz, caixa);
+    vento = criarVento();
+    raiz.add(vento.grupo); // gira junto com o carro
     raiz.add(cabine);
     mixer = new AnimationMixer(raiz);
     for (const clipe of gltf.animations) {
@@ -346,6 +352,9 @@ function iniciar() {
   let cores = null;
   let focoMonte = "monte";   // qual parada da seção está valendo
   let pesoMonte = 0;          // 0 a 1: quanto a câmera está na seção
+  // Aerodinâmica: linhas de vento
+  let vento = null;
+  let pesoAero = 0, pesoAeroAtual = 0;
   let giroMonte = 0;          // o giro de showroom, somado ao giro do botão
   let voltaFoco = null;
   const FOCOS = { pintura: "monte_pintura", rodas: "monte_rodas", pincas: "monte_pincas" };
@@ -457,6 +466,13 @@ function iniciar() {
       if (cores.animar(dt, raiz)) mexendo = true;
     }
     renderer.toneMappingExposure = luzAtual.expo;
+    if (vento) {
+      pesoAeroAtual = calmo.matches ? pesoAero : chegar(pesoAeroAtual, pesoAero, 1 - Math.exp(-dt * 2.2));
+      if (Math.abs(pesoAeroAtual - pesoAero) < 1e-3) pesoAeroAtual = pesoAero;
+      else mexendo = true;
+      const porPixel = (2 * atual.dist * Math.tan(MathUtils.degToRad(camera.fov / 2))) / altura;
+      if (vento.animar(dt, pesoAeroAtual, porPixel, calmo.matches)) mexendo = true;
+    }
     // faróis e lanternas: mais fortes nas cenas escuras e quando o motor sobe de giro
     // faróis sempre acesos; as lanternas ficam como no modelo e só brilham mais
     // quando o pedal sobe o giro

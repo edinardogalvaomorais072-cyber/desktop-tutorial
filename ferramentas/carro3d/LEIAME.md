@@ -2,6 +2,13 @@
 
 `carro3d.js` (carro do topo) e `motor3d.js` (motor da seção de engenharia) são o código 3D da landing. `luz.js` tem as peças de luz dos dois, `reflexo.js` desenha o reflexo difuso do carro no chão do estúdio, e `configurador.js` troca as cores da pintura, das rodas e das pinças (seção "Monte o seu") e monta a foto da configuração. `entrada.js` junta tudo, e o código é empacotado com o three.js em `site/js/carro3d.min.js`:
 
+As linhas de vento azuis da parada "Aerodinâmica ativa" ficam em `vento.js`. Os caminhos das linhas estão em `vento-linhas.js`, gerado pelo `vento_linhas.py` no Blender (não é simulação: cada linha contorna a forma do carro com raios lançados contra a malha). Para gerar de novo, depois de mudar o modelo:
+
+```sh
+npx gltfpack -i site/modelo/gt3rs.glb -o /tmp/vento/carro-simples.glb -noq -kn -km -ke
+python vento_linhas.py /tmp/vento/carro-simples.glb vento-linhas.js   # com o bpy instalado
+```
+
 O estúdio atrás do carro (parede, chão e horizonte) é CSS: `.estudio` em `site/css/style.css`. O `carro3d.js` move o horizonte (`--horizonte`) e a luz da parede (`--luz-x`) junto com a câmera.
 
 ```sh
