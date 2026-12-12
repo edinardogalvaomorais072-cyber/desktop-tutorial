@@ -115,20 +115,12 @@ a { color: inherit; }
 /* contorno fino, quase apagado, como um letreiro desligado */
 .letra__traco { stroke: rgb(231 230 225 / .3); stroke-width: calc(1.2px * var(--k)); }
 /* a luz: um ponto branco com rastro curto e um halo largo e fraco em volta */
-.letra__brilho, .letra__rastro, .letra__luz {
-  stroke: #fff;
-  opacity: var(--forca);
-  /* volta contínua, sem pausa; cada letra começa num ponto diferente */
-  animation: percorrer 4s linear infinite;
-  animation-delay: calc(var(--i) * -0.8s);
-}
-.letra__brilho { stroke-width: calc(8px * var(--k)); stroke-dasharray: 6 94; --frente: -4; --forca: .12; }
-.letra__rastro { stroke-width: calc(1.4px * var(--k)); stroke-dasharray: 10 90; --frente: 0; --forca: .35; }
-.letra__luz    { stroke-width: calc(2px * var(--k)); stroke-dasharray: 2.5 97.5; --frente: -7.5; --forca: 1; }
-@keyframes percorrer {
-  from { stroke-dashoffset: var(--frente); }
-  to   { stroke-dashoffset: calc(var(--frente) - 100); }
-}
+/* As luzes andam pelo main.js (medindo o tamanho real de cada letra), para
+   funcionar igual em qualquer navegador e não parar com "reduzir movimento". */
+.letra__brilho, .letra__rastro, .letra__luz { stroke: #fff; stroke-dasharray: 0 1; }
+.letra__brilho { stroke-width: calc(8px * var(--k)); opacity: .12; }
+.letra__rastro { stroke-width: calc(1.4px * var(--k)); opacity: .35; }
+.letra__luz    { stroke-width: calc(2px * var(--k)); opacity: 1; }
 /* Carro 3D: o canvas fica por cima da foto e só aparece quando o modelo carrega */
 .carro-3d {
   grid-area: 1 / 1;

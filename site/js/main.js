@@ -88,13 +88,47 @@ form.addEventListener("submit", (e) => {
   form.reset();
 });
 
-// Letreiro do topo: mantém o traço com a mesma espessura em pixels em qualquer tela.
+// Letreiro do topo: luzes brancas dando voltas sem parar no contorno das letras.
 const letreiro = document.querySelector(".hero__letreiro");
 if (letreiro) {
+  // mantém o traço com a mesma espessura em pixels em qualquer tela
   const ajustar = () => {
     const largura = letreiro.getBoundingClientRect().width;
     if (largura) letreiro.style.setProperty("--k", String(letreiro.viewBox.baseVal.width / largura));
   };
   ajustar();
   window.addEventListener("resize", ajustar);
+
+  // cada camada: tamanho do traço de luz e quanto ele vai à frente (em % do contorno)
+  const CAMADAS = { brilho: [6, 4], rastro: [10, 0], luz: [2.5, 7.5] };
+  const VOLTA = 4000; // ms para uma volta completa
+  const luzes = [];
+  letreiro.querySelectorAll(".letra").forEach((letra, i) => {
+    for (const nome in CAMADAS) {
+      const p = letra.querySelector(`.letra__${nome}`);
+      p.removeAttribute("pathLength"); // trabalha com o comprimento real
+      const total = p.getTotalLength();
+      const [tam, frente] = CAMADAS[nome];
+      const traco = (tam / 100) * total;
+      p.style.strokeDasharray = `${traco} ${total - traco}`; // período = contorno inteiro, sem emenda
+      luzes.push({ p, total, frente: (frente / 100) * total, atraso: i * 0.2 });
+    }
+  });
+
+  let visivel = true;
+  new IntersectionObserver(([e]) => { visivel = e.isIntersecting; if (visivel) pedir(); }).observe(letreiro);
+  let quadro = 0;
+  const pedir = () => { if (!quadro) quadro = requestAnimationFrame(andar); };
+  function andar(agora) {
+    quadro = 0;
+    if (!visivel || document.hidden) return;
+    for (const l of luzes) {
+      const fase = (agora / VOLTA + l.atraso) % 1;
+      // a ponta vai para a frente ao longo do contorno
+      l.p.style.strokeDashoffset = String(-fase * l.total - l.frente);
+    }
+    pedir();
+  }
+  document.addEventListener("visibilitychange", pedir);
+  pedir();
 }
