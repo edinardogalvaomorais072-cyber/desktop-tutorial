@@ -6,7 +6,7 @@ import {
   WebGLRenderer, Scene, PerspectiveCamera, AnimationMixer, PMREMGenerator, DirectionalLight,
   ACESFilmicToneMapping, SRGBColorSpace, Clock, Vector3, Color, Box3, Mesh, PlaneGeometry,
   ShadowMaterial, MeshBasicMaterial, CanvasTexture, PCFSoftShadowMap, BoxGeometry, SphereGeometry,
-  BackSide, PointLight, MathUtils,
+  BackSide, PointLight, MathUtils, Sprite, SpriteMaterial, MeshStandardMaterial, AdditiveBlending,
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
@@ -27,10 +27,10 @@ const ERRO = "Não foi possível abrir o modelo 3D neste navegador. A foto do ca
 // estudio: giro dos softboxes refletidos na pintura (radianos)
 // expo: exposição; leds: brilho de faróis e lanternas
 const LUZES = {
-  topo:      { chave: [-0.5, 1, 0.55], forca: 3.2, cor: 0xfff4e6, contra: 1.8, estudio: 0.0, expo: 1.1,  leds: 1.2 },
-  motor:     { chave: [1, 0.55, 0.25], forca: 3.0, cor: 0xffd9b0, contra: 3.0, estudio: 1.9, expo: 0.95, leds: 3.0 },
-  pista:     { chave: [0.6, 0.5, -0.8], forca: 3.4, cor: 0xffe2c2, contra: 2.2, estudio: 3.6, expo: 1.0,  leds: 2.2 },
-  testdrive: { chave: [0.2, 1, 0.3],  forca: 3.0, cor: 0xffffff, contra: 1.4, estudio: 5.0, expo: 1.15, leds: 1.0 },
+  topo:      { chave: [-0.5, 1, 0.55], forca: 3.2, cor: 0xfff4e6, contra: 1.8, estudio: 0.0, expo: 1.1,  leds: 1.0 },
+  motor:     { chave: [1, 0.55, 0.25], forca: 3.0, cor: 0xffd9b0, contra: 3.0, estudio: 1.9, expo: 0.95, leds: 1.25 },
+  pista:     { chave: [0.6, 0.5, -0.8], forca: 3.4, cor: 0xffe2c2, contra: 2.2, estudio: 3.6, expo: 1.0,  leds: 1.15 },
+  testdrive: { chave: [0.2, 1, 0.3],  forca: 3.0, cor: 0xffffff, contra: 1.4, estudio: 5.0, expo: 1.15, leds: 0.9 },
 };
 
 const CENAS = {
@@ -118,6 +118,73 @@ function iniciar() {
     contra: LUZES.topo.contra, estudio: 0, expo: LUZES.topo.expo, leds: LUZES.topo.leds };
   let giroMotor = 0; // 0 a 1, vem do pedal do conta-giros
   const emissivos = [];
+  const lampadas = [];
+  const halos = [];
+  const BRILHO = { LED_Branco: 10, Lanterna: 5, Lente_Vermelha: 1.6, Freio: 4 };
+
+  // Faróis e lanternas acesos: emissão forte, halo suave em cada luz e um
+  // reflexo no chão (branco na frente, vermelho atrás). Tudo gira com o carro.
+  function acenderLuzes(caixa) {
+    raiz.updateMatrixWorld(true);
+    // luz de freio: a barra traseira, as lentes dela, o refletor de baixo e o
+    // brake light alto ficam vermelhos e acesos
+    const freio = new MeshStandardMaterial({ name: "Freio", color: 0x2a0402, emissive: 0xff1a0a, emissiveIntensity: 4,
+      roughness: 0.25, transparent: true, opacity: 0.9 });
+    emissivos.push(freio);
+    const farol = new Box3(), traseira = new Box3(), b = new Box3();
+    for (const o of lampadas) if (/hdl_emissive/i.test(o.name)) farol.union(b.setFromObject(o));
+    raiz.traverse((o) => {
+      if (!o.isMesh) return;
+      if (/taillights|glass_red|EXT_HIGHB/i.test(o.name)) {
+        o.material = freio;
+        o.castShadow = false;
+        if (/Light_Emissive_Red/i.test(o.name)) traseira.union(b.setFromObject(o));
+      }
+    });
+    const textura = manchaSuave();
+    const halo = (box, cor, tam, forca, lado, freio, largura = 1) => {
+      if (box.isEmpty()) return;
+      const s = new Sprite(new SpriteMaterial({ map: textura, color: cor, transparent: true, depthWrite: false, depthTest: false, opacity: 0,
+        blending: AdditiveBlending })); // soma luz: clareia o que está atrás, como um farol de verdade
+      box.getCenter(s.position);
+      s.position.z += 0.06 * lado; // logo à frente da lente
+      // o halo não é escondido pela própria lente; some sozinho quando a luz fica de costas
+      s.scale.set(tam * largura, tam, 1);
+      s.renderOrder = 2;
+      raiz.add(s);
+      halos.push({ sprite: s, forca, lado, freio });
+    };
+    const ponto = (box, dx) => {
+      const c = box.getCenter(new Vector3());
+      c.x = dx < 0 ? box.min.x - dx : box.max.x - dx;
+      return new Box3(c, c.clone());
+    };
+    if (!farol.isEmpty()) {
+      halo(ponto(farol, 0.17), 0xfff6ea, 0.42, 0.7, 1, false);
+      halo(ponto(farol, -0.17), 0xfff6ea, 0.42, 0.7, 1, false);
+    }
+    if (!traseira.isEmpty()) {
+      halo(ponto(traseira, 0.12), 0xff2a18, 0.34, 0.75, -1, true);
+      halo(ponto(traseira, -0.12), 0xff2a18, 0.34, 0.75, -1, true);
+      halo(traseira, 0xff2a18, 0.16, 0.5, -1, true, 9);
+    }
+
+    const chaoLuz = (cor, w, l, z, opacidade) => {
+      const m = new Mesh(new PlaneGeometry(w, l), new MeshBasicMaterial({
+        map: textura, color: cor, transparent: true, depthWrite: false, opacity: opacidade,
+      }));
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(0, caixa.min.y + 0.005, z);
+      m.renderOrder = -1;
+      raiz.add(m);
+    };
+    chaoLuz(0xfff1dc, 2.4, 3.2, caixa.max.z + 1.3, 0.2);   // facho dos faróis
+    chaoLuz(0xff2414, 2.2, 1.4, caixa.min.z - 0.45, 0.28); // brilho vermelho atrás
+    // um pouco de luz vermelha de verdade no para-choque e no difusor
+    const vermelha = new PointLight(0xff2a18, 1.2, 2.6, 2);
+    vermelha.position.set(0, caixa.min.y + 0.55, caixa.min.z - 0.25);
+    raiz.add(vermelha);
+  }
   const atual = { dir: new Vector3(...CENAS.topo.dir).normalize(), dist: CENAS.topo.dist, alvo: new Vector3(...CENAS.topo.alvo), lado: 0, giro: 0 };
   const pedido = { dir: new Vector3(), dist: 0, alvo: new Vector3(), lado: 0, portas: 0, capo: 0 };
   const botoes = { Porta_Esquerda_Abrir: 0, Porta_Direita_Abrir: 0, Capo_Abrir: 0, girando: false };
@@ -193,7 +260,10 @@ function iniciar() {
       // vidro deixa a luz entrar na cabine; o resto faz e recebe sombra
       o.castShadow = !/Vidro|Lente/.test(nome);
       o.receiveShadow = true;
-      if (/LED_Branco|Lanterna/.test(nome) && !emissivos.includes(o.material)) emissivos.push(o.material);
+      if (/LED_Branco|Lanterna|Lente_Vermelha/.test(nome)) {
+        if (!emissivos.includes(o.material)) emissivos.push(o.material);
+        lampadas.push(o);
+      }
     });
     // chão na altura dos pneus, sombra de contato do tamanho do carro
     const caixa = new Box3().setFromObject(raiz);
@@ -203,6 +273,7 @@ function iniciar() {
     contato.position.y = caixa.min.y + 0.004;
     contato.scale.set((caixa.max.x - caixa.min.x) * 1.25, (caixa.max.z - caixa.min.z) * 1.12, 1);
     raiz.add(contato); // gira junto com o carro
+    acenderLuzes(caixa);
     raiz.add(cabine);
     mixer = new AnimationMixer(raiz);
     for (const clipe of gltf.animations) {
@@ -270,8 +341,19 @@ function iniciar() {
     cena.environmentRotation.y = luzAtual.estudio - atual.giro * 0.5;
     renderer.toneMappingExposure = luzAtual.expo;
     // faróis e lanternas: mais fortes nas cenas escuras e quando o motor sobe de giro
+    // faróis e luz de freio sempre acesos; o freio brilha mais quando o motor sobe de giro
     for (const m of emissivos) {
-      m.emissiveIntensity = luzAtual.leds * (/Lanterna/.test(m.name) ? 1 + giroMotor * 3 : 1);
+      const freio = m.name !== "LED_Branco";
+      m.emissiveIntensity = (BRILHO[m.name] || 1) * luzAtual.leds * (freio ? 1 + giroMotor * 0.8 : 1);
+    }
+    // halos: mais fortes quando a câmera olha a luz de frente, somem de costas
+    if (raiz && halos.length) {
+      const olho = raiz.worldToLocal(camera.position.clone());
+      for (const h of halos) {
+        const v = olho.clone().sub(h.sprite.position).normalize();
+        const t = MathUtils.smoothstep(v.z * h.lado, -0.15, 0.6);
+        h.sprite.material.opacity = h.forca * t * (h.freio ? 1 + giroMotor * 0.5 : 1);
+      }
     }
     cabine.intensity = Math.max(aberturas.Porta_Esquerda_Abrir || 0, aberturas.Porta_Direita_Abrir || 0) * 1.6;
 

@@ -313,7 +313,23 @@ a { color: inherit; }
   padding: 2rem var(--margem) 3rem;
   font-size: .85rem;
   color: var(--cinza);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .5rem 1.5rem;
 }
+/* "Créditos": discreto no rodapé, abre os detalhes por baixo */
+.creditos summary {
+  cursor: pointer;
+  list-style: none;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+  text-decoration-color: var(--linha);
+}
+.creditos summary::-webkit-details-marker { display: none; }
+.creditos summary:hover { color: var(--giz); }
+.creditos[open] { flex-basis: 100%; }
+.creditos__texto { display: grid; gap: .5rem; margin-top: .75rem; max-width: 70ch; }
 
 /* Carro fixo ao fundo: entra quando o modelo 3D carrega (html.tem-3d) ----- */
 .palco-3d { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
