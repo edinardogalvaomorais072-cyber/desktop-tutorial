@@ -264,6 +264,30 @@ a { color: inherit; }
 }
 .conta-giros.no-limite .conta-giros__leitura output { color: var(--lanterna); }
 
+/* Botão do som do motor */
+.som {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  margin-top: 1.5rem;
+  padding: .55rem 1rem .55rem .8rem;
+  background: transparent;
+  color: var(--giz);
+  border: 1px solid rgb(231 230 225 / .3);
+  border-radius: 999px;
+  font: 500 .9rem var(--texto);
+  cursor: pointer;
+}
+.som[hidden] { display: none; }
+.som:hover { background: var(--grafite); border-color: var(--cinza); }
+.som:focus-visible { outline: 2px solid var(--giz); outline-offset: 3px; }
+.som__icone { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.som__alto { fill: currentColor; }
+.som__mudo { display: none; }
+.som[aria-pressed="false"] { color: var(--cinza); }
+.som[aria-pressed="false"] .som__ondas { display: none; }
+.som[aria-pressed="false"] .som__mudo { display: inline; }
+
 /* Pedal de acelerador: afunda enquanto é segurado */
 .pedal {
   display: grid;

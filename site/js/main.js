@@ -51,14 +51,22 @@ function passo(agora) {
   }
 }
 
+// o som do motor (som-motor.js) ouve o evento "pedal"
+function avisarPedal() {
+  window.dispatchEvent(new CustomEvent("pedal", { detail: acelerando }));
+}
 function iniciar() {
+  const antes = acelerando;
   acelerando = true;
   botao.classList.add("ativo");
+  if (!antes) avisarPedal();
   if (!quadro) quadro = requestAnimationFrame(passo);
 }
 function parar() {
+  const antes = acelerando;
   acelerando = false;
   botao.classList.remove("ativo");
+  if (antes) avisarPedal();
 }
 
 botao.addEventListener("pointerdown", (e) => { e.preventDefault(); iniciar(); });
