@@ -8,7 +8,7 @@ import {
 } from "three";
 
 
-export function criarReflexo({ tamanho = 30, larguraMax = 1024 } = {}) {
+export function criarReflexo({ tamanho = 30, larguraMax = 1024, escala = 0.5 } = {}) {
   // com mipmaps: o borrão lê níveis menores da textura, liso e barato
   const alvo = new WebGLRenderTarget(1, 1, {
     type: HalfFloatType, depthTexture: new DepthTexture(1, 1),
@@ -125,9 +125,9 @@ export function criarReflexo({ tamanho = 30, larguraMax = 1024 } = {}) {
     material.uniforms.perto.value = camera.near;
     material.uniforms.longe.value = camera.far;
 
-    // textura com metade da resolução da tela (já ajuda a borrar)
+    // textura com parte da resolução da tela (já ajuda a borrar)
     renderer.getDrawingBufferSize(tamanhoTela);
-    const w = Math.max(64, Math.min(larguraMax, Math.round(tamanhoTela.x * 0.5 * FOLGA)));
+    const w = Math.max(64, Math.min(larguraMax, Math.round(tamanhoTela.x * escala * FOLGA)));
     const h = Math.max(64, Math.round(w / camera.aspect));
     if (alvo.width !== w || alvo.height !== h) alvo.setSize(w, h);
     material.uniforms.texel.value.set(1 / w, 1 / h);

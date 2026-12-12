@@ -21,6 +21,7 @@
       <a href="#motor">Motor</a>
       <a href="#engenharia">Engenharia</a>
       <a href="#pista">Pista</a>
+      <a href="#pecas">Detalhes</a>
       <a class="botao botao--pequeno" href="#test-drive">Agendar test drive</a>
     </nav>
   </header>
@@ -61,7 +62,7 @@
     <section class="motor" id="motor" aria-labelledby="motor-titulo" data-cena="motor">
       <div class="motor__texto">
         <h2 id="motor-titulo">Seis cilindros, aspirado, até 9.000 rpm.</h2>
-        <p>Sem turbo. O motor boxer de 4,0 litros fica atrás do eixo traseiro, entrega 525 cv e só pede troca de marcha perto de nove mil giros. Segure o pedal para sentir a subida.</p>
+        <p>Sem turbo. O motor boxer de 4,0 litros fica atrás do eixo traseiro, entrega 525 cv e 465 Nm, e só pede troca de marcha perto de nove mil giros. Segure o pedal para sentir a subida.</p>
       </div>
 
       <div class="conta-giros">
@@ -156,6 +157,47 @@
         </div>
       </dl>
       <p class="fonte">Dados do lançamento do modelo em 2022, segundo o <a href="https://newsroom.porsche.com/en/2022/products/porsche-911-gt3-rs-world-premiere-29177.html">comunicado de imprensa do fabricante</a>.</p>
+      </div>
+    </section>
+
+    <!-- Peça por peça: o texto fica parado na tela enquanto a rolagem passa
+         pelos marcos (data-cena) e a câmera do carro vai até cada peça -->
+    <section class="pecas" id="pecas" aria-labelledby="pecas-titulo">
+      <div class="pecas__palco">
+        <div class="pecas__dentro">
+          <h2 id="pecas-titulo">Peça por peça</h2>
+          <ol class="pecas__lista" id="pecas-lista">
+            <li class="peca ativa">
+              <h3>Câmbio PDK de 7 marchas</h3>
+              <p>Não há câmbio manual: só o PDK de dupla embreagem, com sete marchas e relações mais curtas que as do 911 GT3. As trocas saem pelas borboletas atrás do volante.</p>
+            </li>
+            <li class="peca">
+              <h3>Suspensão com perfil de asa</h3>
+              <p>Os braços da suspensão dianteira têm perfil de gota, como uma asa, e somam cerca de 40 kg de pressão na frente em velocidade máxima. A bitola é 29 mm mais larga que a do 911 GT3.</p>
+            </li>
+            <li class="peca">
+              <h3>Freios</h3>
+              <p>Na frente, discos de 408 mm com pinças de seis pistões; atrás, discos de 380 mm com quatro pistões. Os freios de carbono-cerâmica PCCB, opcionais, usam discos de 410 e 390 mm.</p>
+            </li>
+            <li class="peca">
+              <h3>Aerodinâmica ativa</h3>
+              <p>O radiador foi para o centro do nariz e abriu espaço para aletas móveis na frente, que trabalham com a asa. Numa frenagem forte em alta velocidade, tudo vai para a pressão máxima e ajuda a parar. A 200 km/h, são 409 kg.</p>
+            </li>
+            <li class="peca">
+              <h3>Assistência ao piloto</h3>
+              <p>O eixo traseiro esterçante tem acerto mais esportivo. Nas curvas lentas, as rodas de trás viram ao contrário das da frente; em alta velocidade, viram junto e deixam o carro mais estável.</p>
+            </li>
+          </ol>
+          <div class="pecas__progresso" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+          <p class="fonte">Dados do lançamento do modelo em 2022, segundo o <a href="https://newsroom.porsche.com/en/2022/products/porsche-911-gt3-rs-world-premiere-29177.html">comunicado de imprensa do fabricante</a>.</p>
+        </div>
+      </div>
+      <div class="pecas__marcos" aria-hidden="true">
+        <div data-cena="cambio"></div>
+        <div data-cena="suspensao"></div>
+        <div data-cena="freios"></div>
+        <div data-cena="aero"></div>
+        <div data-cena="assist"></div>
       </div>
     </section>
 

@@ -32,6 +32,12 @@ const LUZES = {
   motor:     { chave: [1, 0.55, 0.25], forca: 3.0, cor: 0xffd9b0, contra: 3.0, estudio: 1.9, expo: 0.95, leds: 1.25 },
   pista:     { chave: [0.6, 0.5, -0.8], forca: 3.4, cor: 0xffe2c2, contra: 2.2, estudio: 3.6, expo: 1.0,  leds: 1.15 },
   testdrive: { chave: [0.2, 1, 0.3],  forca: 3.0, cor: 0xffffff, contra: 1.4, estudio: 5.0, expo: 1.15, leds: 0.9 },
+  // peça por peça
+  cambio:    { chave: [-0.7, 0.8, 0.3],  forca: 2.8, cor: 0xfff1e0, contra: 1.6, estudio: 4.2, expo: 1.15, leds: 1.0 },
+  suspensao: { chave: [-0.2, 0.9, 0.7],  forca: 3.2, cor: 0xffffff, contra: 2.4, estudio: 4.6, expo: 1.1,  leds: 1.2 },
+  freios:    { chave: [-0.8, 0.6, -0.4], forca: 3.4, cor: 0xffe6cc, contra: 2.4, estudio: 3.2, expo: 1.1,  leds: 1.0 },
+  aero:      { chave: [0.4, 1, 0.3],   forca: 3.2, cor: 0xffffff, contra: 2.0, estudio: 5.4, expo: 1.1,  leds: 1.1 },
+  assist:    { chave: [0.2, 1, 0.2],    forca: 3.0, cor: 0xffffff, contra: 1.2, estudio: 0.6, expo: 1.15, leds: 0.9 },
 };
 
 const CENAS = {
@@ -39,6 +45,15 @@ const CENAS = {
   motor:     { dir: [0.62, 0.16, -0.77], dist: 8.6, alvo: [0, 0.6, -0.4],  lado: 1,  portas: 0, capo: 0 },
   pista:     { dir: [1, 0.07, 0.02],     dist: 11, alvo: [0, 0.6, 0],     lado: -1, portas: 0, capo: 0 },
   testdrive: { dir: [0.75, 0.6, 0.55],   dist: 8.2, alvo: [0.1, 0.55, 0],  lado: 1,  portas: 1, capo: 1 },
+  // Peça por peça: closes nas peças. local: a câmera gira junto com o carro
+  // (se ele foi girado pelo botão), para continuar olhando a mesma peça.
+  // O lado esquerdo do carro é +x; a frente é +z. As peças são vistas pelo lado
+  // direito (-x), para a câmera não cruzar o carro a cada troca.
+  cambio:    { dir: [-1, 0.35, 0.3],     dist: 4.6, alvo: [-0.3, 0.75, 0.1],  lado: -1, portas: 1, capo: 0, local: 1, subir: 0.26 },
+  suspensao: { dir: [-0.55, 0.1, 0.83],  dist: 3.8, alvo: [-0.8, 0.38, 1.2],  lado: -1, portas: 0, capo: 0, local: 1, subir: 0.26 },
+  freios:    { dir: [-0.97, 0.12, -0.2], dist: 3.6, alvo: [-0.8, 0.36, -1.25], lado: -1, portas: 0, capo: 0, local: 1, subir: 0.26 },
+  aero:      { dir: [-0.5, 0.6, 0.62],   dist: 9.5, alvo: [0, 0.7, 0.2],      lado: -1, portas: 0, capo: 0, local: 1, subir: 0.26 },
+  assist:    { dir: [-0.38, 0.92, 0.03], dist: 12.5, alvo: [0, 0.3, 0],        lado: -1, portas: 0, capo: 0, local: 1, subir: 0.26 },
 };
 
 function falhar() {
@@ -117,7 +132,7 @@ function iniciar() {
   poca.renderOrder = -3;
   cena.add(poca);
   // Reflexo difuso do carro no chão de epóxi (desenhado por cima da sombra)
-  const reflexo = criarReflexo({ larguraMax: celular ? 512 : 1024 });
+  const reflexo = criarReflexo({ larguraMax: celular ? 512 : 1600, escala: celular ? 0.5 : 0.75 });
   reflexo.chao.renderOrder = -0.5;
   cena.add(reflexo.chao);
   // O que fica só no chão (sombra, poça, facho, halos) mora na camada 1:
@@ -183,7 +198,12 @@ function iniciar() {
     chaoLuz(0xfff1dc, 2.4, 3.2, caixa.max.z + 1.3, 0.2);   // facho dos faróis
   }
   const atual = { dir: new Vector3(...CENAS.topo.dir).normalize(), dist: CENAS.topo.dist, alvo: new Vector3(...CENAS.topo.alvo), lado: 0, giro: 0 };
-  const pedido = { dir: new Vector3(), dist: 0, alvo: new Vector3(), lado: 0, portas: 0, capo: 0 };
+  const pedido = { dir: new Vector3(), dist: 0, alvo: new Vector3(), lado: 0, portas: 0, capo: 0, local: 0, subir: 0.16 };
+  atual.local = 0;
+  atual.subir = 0.16;
+  // subir: no celular, quanto a imagem sobe para o carro ficar acima do texto
+  // direção e alvo da câmera já girados com o carro (cenas "local")
+  const dirCam = new Vector3(), alvoCam = new Vector3(), EIXO_Y = new Vector3(0, 1, 0);
   const botoes = { Porta_Esquerda_Abrir: 0, Porta_Direita_Abrir: 0, Capo_Abrir: 0, girando: false };
   const aberturas = { Porta_Esquerda_Abrir: 0, Porta_Direita_Abrir: 0, Capo_Abrir: 0 };
 
@@ -226,6 +246,8 @@ function iniciar() {
     pedido.lado = estreito ? 0 : mix(a.lado, b.lado);
     pedido.portas = mix(a.portas, b.portas);
     pedido.capo = mix(a.capo, b.capo);
+    pedido.local = mix(a.local || 0, b.local || 0);
+    pedido.subir = mix(a.subir ?? 0.16, b.subir ?? 0.16);
     const la = LUZES[secoes[i].dataset.cena];
     const lb = LUZES[secoes[Math.min(i + 1, secoes.length - 1)].dataset.cena];
     luzPedida.chave.set(...la.chave).normalize().lerp(new Vector3(...lb.chave).normalize(), t).normalize();
@@ -317,11 +339,18 @@ function iniciar() {
     atual.alvo.lerp(pedido.alvo, k);
     atual.dist = chegar(atual.dist, pedido.dist, k);
     atual.lado = chegar(atual.lado, pedido.lado, k);
+    atual.local = chegar(atual.local, pedido.local, k);
+    atual.subir = chegar(atual.subir, pedido.subir, k);
     if (atual.dir.distanceTo(pedido.dir) > 1e-3 || Math.abs(atual.dist - pedido.dist) > 1e-3 ||
-        Math.abs(atual.lado - pedido.lado) > 1e-3) mexendo = true;
+        Math.abs(atual.lado - pedido.lado) > 1e-3 || Math.abs(atual.local - pedido.local) > 1e-3 ||
+        Math.abs(atual.subir - pedido.subir) > 1e-3) mexendo = true;
 
     if (botoes.girando) { atual.giro += dt * 0.6; mexendo = true; }
     if (raiz) raiz.rotation.y = atual.giro;
+    // nas cenas de peça a câmera acompanha o giro do carro (no máximo meia volta)
+    const giroCurto = Math.atan2(Math.sin(atual.giro), Math.cos(atual.giro));
+    dirCam.copy(atual.dir).applyAxisAngle(EIXO_Y, giroCurto * atual.local);
+    alvoCam.copy(atual.alvo).applyAxisAngle(EIXO_Y, giroCurto * atual.local);
 
     // Luz: tudo desliza junto com a câmera, sem saltos.
     luzAtual.chave.lerp(luzPedida.chave, k).normalize();
@@ -334,7 +363,7 @@ function iniciar() {
     luz.intensity = luzAtual.forca;
     luz.color.copy(luzAtual.cor);
     // contraluz sempre atrás do carro em relação à câmera, um pouco acima
-    recorte.position.set(-atual.dir.x * 10, 4, -atual.dir.z * 10);
+    recorte.position.set(-dirCam.x * 10, 4, -dirCam.z * 10);
     recorte.intensity = luzAtual.contra;
     // os softboxes refletidos andam com a cena e com o giro do carro
     cena.environmentRotation.y = luzAtual.estudio - atual.giro * 0.5;
@@ -369,10 +398,10 @@ function iniciar() {
       mixer.update(0);
     }
 
-    camera.position.copy(atual.dir).multiplyScalar(atual.dist).add(atual.alvo);
-    camera.lookAt(atual.alvo);
+    camera.position.copy(dirCam).multiplyScalar(atual.dist).add(alvoCam);
+    camera.lookAt(alvoCam);
     // desloca a imagem para o carro ficar do lado oposto ao texto
-    const subir = estreito ? altura * 0.16 : 0; // no celular o carro fica na metade de cima
+    const subir = estreito ? altura * atual.subir : 0; // no celular o carro fica na metade de cima
     if (Math.abs(atual.lado) > 1e-3 || subir) {
       camera.setViewOffset(largura, altura, -atual.lado * largura * 0.22, subir, largura, altura);
     } else {
@@ -396,8 +425,8 @@ function iniciar() {
   let horizonteAntes = "";
   function marcarHorizonte() {
     camera.updateMatrixWorld();
-    const h = Math.hypot(atual.dir.x, atual.dir.z) || 1;
-    pontoFundo.set(-atual.dir.x / h * RAIO, piso, -atual.dir.z / h * RAIO).project(camera);
+    const h = Math.hypot(dirCam.x, dirCam.z) || 1;
+    pontoFundo.set(-dirCam.x / h * RAIO, piso, -dirCam.z / h * RAIO).project(camera);
     const y = ((1 - pontoFundo.y) / 2) * altura;
     const x = ((pontoFundo.x + 1) / 2) * largura + largura * (estreito ? 0.12 : 0.1);
     const agora = `${y.toFixed(0)}px ${x.toFixed(0)}px`;
