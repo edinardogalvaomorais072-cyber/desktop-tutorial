@@ -171,7 +171,6 @@ a { color: inherit; }
   max-width: var(--max);
   margin: 0 auto;
   padding: clamp(3.5rem, 8vw, 6rem) var(--margem);
-  border-top: 1px solid var(--linha);
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 3rem 5rem;
@@ -270,7 +269,6 @@ a { color: inherit; }
   max-width: var(--max);
   margin: 0 auto;
   padding: clamp(3.5rem, 8vw, 6rem) var(--margem);
-  border-top: 1px solid var(--linha);
 }
 .pista h2 { font-size: var(--t-2); }
 .detalhes { margin: 2.5rem 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5rem; }
@@ -280,7 +278,7 @@ a { color: inherit; }
 .fonte { margin-top: 2.5rem; font-size: .85rem; color: var(--cinza); }
 
 /* Peça por peça: texto preso na tela, câmera do carro vai até cada peça --- */
-.pecas { position: relative; border-top: 1px solid var(--linha); }
+.pecas { position: relative; }
 .pecas__palco {
   position: sticky;
   top: 0;
@@ -411,7 +409,7 @@ a { color: inherit; }
   .tem-3d .pista { display: grid; }
   .tem-3d .pista__dentro { justify-self: end; max-width: 30rem; }
   .tem-3d .detalhes { grid-template-columns: 1fr; gap: 1.75rem; }
-  .tem-3d .test-drive { background: none; display: grid; border-top: 1px solid var(--linha); }
+  .tem-3d .test-drive { background: none; display: grid; }
   .tem-3d .test-drive__dentro { width: 100%; }
   .tem-3d #form-td { grid-template-columns: minmax(0, 24rem); }
   .tem-3d #form-td .botao { justify-self: start; }
@@ -452,7 +450,6 @@ a { color: inherit; }
   position: relative;
   z-index: 1;
   height: 400vh;
-  border-top: 1px solid var(--linha);
 }
 .engenharia__palco {
   position: sticky;
