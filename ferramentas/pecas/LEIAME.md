@@ -24,3 +24,18 @@ python -m venv /tmp/bvenv && /tmp/bvenv/bin/pip install bpy scikit-image pillow
 
 O render leva uns 6 minutos numa CPU de 4 núcleos. Para testar a luz, use
 `corpo` com passo de 4 mm, 800 px e 24 amostras: sai em menos de 20 segundos.
+
+## Suspensão
+
+`suspensao.py` faz tudo num passo: a manga de eixo fundida (campo de distância),
+o disco flutuante furado e ventilado, os braços de duplo A com perfil de asa
+(perfil NACA simétrico, borda de ataque para a frente do carro), o amortecedor
+com mola vermelha e a barra de direção. Usa o `estudio.py`, que tem os
+materiais, as formas de torno, a luz e o render comuns às peças novas.
+
+```sh
+/tmp/bvenv/bin/python -I suspensao.py /tmp/suspensao/suspensao.png 1600 128 1.5
+/tmp/bvenv/bin/python -I exportar.py /tmp/suspensao/suspensao.png ../../site/img/pecas/suspensao.webp
+```
+
+Para testar: `suspensao.py saida.png 800 16 3` sai em uns 20 segundos.
