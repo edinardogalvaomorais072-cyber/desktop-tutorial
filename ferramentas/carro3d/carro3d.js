@@ -224,7 +224,10 @@ function iniciar() {
       loader.parse(bin.buffer, "", pronto, falhar);
     } catch (e) { falhar(); }
   } else {
-    loader.load(lugar.dataset.modelo, pronto, undefined, falhar);
+    // malha original completa (1,6 milhão de triângulos) no computador e no tablet;
+    // no celular, a versão leve, para não pesar na memória e na bateria
+    const leve = window.matchMedia("(max-width: 859px) and (pointer: coarse)").matches;
+    loader.load(leve ? lugar.dataset.modelo : lugar.dataset.modeloCompleto || lugar.dataset.modelo, pronto, undefined, falhar);
   }
 
   const relogio = new Clock();
