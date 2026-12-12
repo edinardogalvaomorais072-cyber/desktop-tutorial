@@ -1,11 +1,13 @@
 // Conta-giros: segurar o pedal sobe o giro até 9.000 rpm; soltar faz voltar à lenta.
 const MIN = 1000;
 const MAX = 9000;
-const LIMITE = 8000; // começo da faixa vermelha
+const LIMITE = 8600; // perto do corte: a faixa-limite acende
 
 const botao = document.getElementById("acelerar");
 const saida = document.getElementById("rpm");
 const ponteiro = document.getElementById("ponteiro");
+const velocidade = document.getElementById("velocidade");
+const marcha = document.getElementById("marcha");
 const painel = botao.closest(".conta-giros");
 
 let rpm = MIN;
@@ -16,8 +18,12 @@ let quadro = null;
 const formato = new Intl.NumberFormat("pt-BR");
 
 function desenhar() {
-  // o mostrador vai de 0 a 9 mil rpm em 270 graus
-  ponteiro.style.setProperty("--giro", `${-135 + (rpm / MAX) * 270}deg`);
+  // o mostrador vai de 0 a 10 mil rpm em 270 graus
+  ponteiro.style.setProperty("--giro", `${-135 + (rpm / 10000) * 270}deg`);
+  // em primeira marcha: parado na lenta, perto de 60 km/h no corte (ilustrativo)
+  const kmh = Math.round(((rpm - MIN) / (MAX - MIN)) * 62);
+  velocidade.textContent = String(kmh);
+  marcha.textContent = kmh > 0 ? "1" : "N";
   saida.textContent = formato.format(Math.round(rpm / 50) * 50);
   painel.classList.toggle("no-limite", rpm >= LIMITE);
   // o carro 3D acende as lanternas conforme o giro

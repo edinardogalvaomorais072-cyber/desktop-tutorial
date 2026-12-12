@@ -182,31 +182,43 @@ a { color: inherit; }
 
 .conta-giros {
   display: grid;
-  grid-template-columns: minmax(0, 19rem) 6.5rem;
+  grid-template-columns: minmax(0, 22rem) 6.5rem;
   align-items: end;
   gap: 1.5rem 2rem;
 }
 .conta-giros__relogio { position: relative; }
-.conta-giros__mostrador { display: block; width: 100%; height: auto; overflow: visible; }
-.cg-trilho { fill: none; stroke: var(--linha); stroke-width: 2; }
-.cg-vermelho { fill: none; stroke: var(--lanterna); stroke-width: 8; }
-.cg-traco { stroke: var(--cinza); stroke-width: 2; stroke-linecap: round; }
-.cg-traco--maior { stroke: var(--giz); stroke-width: 3.5; }
-.cg-traco--limite { stroke: var(--lanterna); }
-.cg-num { fill: var(--giz); font: 800 24px var(--titulo); text-anchor: middle; }
-.cg-num--limite { fill: var(--lanterna); }
-.cg-unidade { fill: var(--cinza); font: 600 13px var(--texto); text-anchor: middle; }
-.cg-ponteiro {
-  fill: var(--giz);
-  transform-origin: 150px 150px;
-  transform: rotate(var(--giro, -135deg));
+.conta-giros__mostrador { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 18px 30px rgb(0 0 0 / .5)); }
+/* Mostrador no estilo dos instrumentos de pista: aro escuro, escala fina,
+   anel vermelho largo com os números e centro preto com velocidade e marcha */
+.cg-fina line { stroke: #d24a3e; stroke-width: 1.6; }
+.cg-maior line { stroke: #d9dbde; stroke-width: 4.5; stroke-linecap: round; }
+.cg-limite { fill: none; stroke: #ff6a2b; stroke-width: 9; transition: stroke .15s, filter .15s; }
+.cg-num text {
+  font: 800 27px var(--titulo);
+  text-anchor: middle;
+  fill: #26282b;
+  stroke: rgb(255 255 255 / .85);
+  stroke-width: 1.4px;
+  paint-order: stroke;
 }
-.cg-ponteiro circle { fill: var(--grafite); stroke: var(--giz); stroke-width: 3; }
-.conta-giros.no-limite .cg-ponteiro { fill: var(--lanterna); }
-.conta-giros.no-limite .cg-ponteiro circle { stroke: var(--lanterna); }
+.cg-letreiro path { fill: none; stroke: #c9ccd0; stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.cg-vel { font: 800 44px var(--titulo); fill: #fff; text-anchor: end; font-variant-numeric: tabular-nums; }
+.cg-vel-un { font: 600 13px var(--texto); fill: #fff; text-anchor: end; }
+.cg-prnd text { font: 700 11px var(--titulo); fill: #e7e6e1; text-anchor: middle; }
+.cg-prnd .cg-prnd-ativo { fill: var(--lanterna); }
+.cg-marcha { font: 800 38px var(--titulo); fill: #fff; }
+.cg-unidade { fill: #e7e6e1; font: 600 12px var(--texto); text-anchor: middle; }
+.cg-ponteiro {
+  transform-origin: 200px 200px;
+  transform: rotate(var(--giro, -108deg));
+  filter: drop-shadow(0 3px 3px rgb(0 0 0 / .55));
+}
+.cg-ponteiro__haste { fill: var(--lanterna); }
+.cg-ponteiro__brilho { stroke: rgb(255 255 255 / .75); stroke-width: 1; }
+/* no limite a faixa laranja acende, como a luz de troca de marcha */
+.conta-giros.no-limite .cg-limite { stroke: #ffa15e; filter: drop-shadow(0 0 6px #ff6a2b); }
 .conta-giros__leitura {
-  position: absolute;
-  left: 0; right: 0; bottom: 2%;
+  margin-top: .75rem;
   text-align: center;
   font-family: var(--titulo);
   font-weight: 600;
@@ -215,7 +227,7 @@ a { color: inherit; }
 }
 .conta-giros__leitura output {
   font-weight: 800;
-  font-size: clamp(2rem, 1.4rem + 2vw, 2.75rem);
+  font-size: clamp(1.5rem, 1.2rem + 1vw, 1.9rem);
   color: var(--giz);
   font-variant-numeric: tabular-nums;
   line-height: 1;
