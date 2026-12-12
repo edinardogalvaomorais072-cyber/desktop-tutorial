@@ -117,20 +117,17 @@ a { color: inherit; }
 /* a luz: um ponto branco com rastro curto e um halo largo e fraco em volta */
 .letra__brilho, .letra__rastro, .letra__luz {
   stroke: #fff;
-  opacity: 0;
-  animation: percorrer 8s cubic-bezier(.45, .05, .35, 1) infinite;
-  animation-delay: calc(.6s + var(--i) * .16s);
+  opacity: var(--forca);
+  /* volta contínua, sem pausa; cada letra começa num ponto diferente */
+  animation: percorrer 4s linear infinite;
+  animation-delay: calc(var(--i) * -0.8s);
 }
 .letra__brilho { stroke-width: calc(8px * var(--k)); stroke-dasharray: 6 94; --frente: -4; --forca: .12; }
 .letra__rastro { stroke-width: calc(1.4px * var(--k)); stroke-dasharray: 10 90; --frente: 0; --forca: .35; }
 .letra__luz    { stroke-width: calc(2px * var(--k)); stroke-dasharray: 2.5 97.5; --frente: -7.5; --forca: 1; }
-/* uma volta completa em cada letra, depois descanso até a próxima passada */
 @keyframes percorrer {
-  0%   { stroke-dashoffset: var(--frente); opacity: 0; }
-  4%   { opacity: var(--forca); }
-  30%  { opacity: var(--forca); }
-  36%  { stroke-dashoffset: calc(var(--frente) - 100); opacity: 0; }
-  100% { stroke-dashoffset: calc(var(--frente) - 100); opacity: 0; }
+  from { stroke-dashoffset: var(--frente); }
+  to   { stroke-dashoffset: calc(var(--frente) - 100); }
 }
 /* Carro 3D: o canvas fica por cima da foto e só aparece quando o modelo carrega */
 .carro-3d {
