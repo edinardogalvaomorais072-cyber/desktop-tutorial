@@ -14,6 +14,7 @@ export const OPCOES = {
     verde: { cor: 0x5f9c2b, rug: 0.3 },
     laranja: { cor: 0xd8561b, rug: 0.3 },
     preto: { cor: 0x09090a, rug: 0.18 },
+    azul: { cor: 0x0c1734, met: 0.25, rug: 0.24 },
   },
   rodas: {
     preta: null,
@@ -60,12 +61,14 @@ export function prepararCores(raiz, caixa) {
   const u = {
     uCorDe: { value: new Color() }, uCorPara: { value: new Color() },
     uRugDe: { value: 0.5 }, uRugPara: { value: 0.5 },
+    uMetDe: { value: 0 }, uMetPara: { value: 0 },
     uOnda: { value: 1 }, uFrente: { value: caixa.max.z }, uTras: { value: caixa.min.z },
     uRaizInv: { value: new Matrix4() },
   };
   if (pintura) {
     u.uCorDe.value.copy(pintura.color); u.uCorPara.value.copy(pintura.color);
     u.uRugDe.value = u.uRugPara.value = pintura.roughness;
+    u.uMetDe.value = u.uMetPara.value = pintura.metalness;
     pintura.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, u);
       sh.vertexShader = sh.vertexShader
@@ -75,7 +78,7 @@ export function prepararCores(raiz, caixa) {
         .replace("#include <common>", `#include <common>
 uniform vec3 uCorDe;
 uniform vec3 uCorPara;
-uniform float uRugDe, uRugPara, uOnda, uFrente, uTras;
+uniform float uRugDe, uRugPara, uMetDe, uMetPara, uOnda, uFrente, uTras;
 varying float vCompr;`)
         .replace("#include <color_fragment>", `#include <color_fragment>
 float compr = (uFrente - vCompr) / (uFrente - uTras); // 0 no nariz, 1 na traseira
@@ -84,6 +87,8 @@ float novaCor = 1.0 - smoothstep(frenteOnda - 0.15, frenteOnda + 0.15, compr);
 diffuseColor.rgb = mix(uCorDe, uCorPara, novaCor);`)
         .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
 roughnessFactor = mix(uRugDe, uRugPara, novaCor);`)
+        .replace("#include <metalnessmap_fragment>", `#include <metalnessmap_fragment>
+metalnessFactor = mix(uMetDe, uMetPara, novaCor);`)
         .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
 totalEmissiveRadiance += vec3(0.85, 0.9, 1.0) * 0.05 * sin(3.14159 * uOnda) * (1.0 - smoothstep(0.0, 0.06, abs(compr - frenteOnda)));`);
     };
@@ -107,8 +112,10 @@ totalEmissiveRadiance += vec3(0.85, 0.9, 1.0) * 0.05 * sin(3.14159 * uOnda) * (1
       // se a onda anterior não terminou, ela termina de uma vez
       u.uCorDe.value.copy(u.uCorPara.value);
       u.uRugDe.value = u.uRugPara.value;
+      u.uMetDe.value = u.uMetPara.value;
       u.uCorPara.value.copy(v.cor);
       u.uRugPara.value = v.rug;
+      u.uMetPara.value = v.met;
       pintura.color.copy(v.cor);
       onda = 0;
     } else if (esmaecer[parte]?.mat) {

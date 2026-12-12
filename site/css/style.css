@@ -409,7 +409,7 @@ a { color: inherit; }
   margin: 0 auto;
   padding: 4.5rem var(--margem) 2rem;
 }
-.monte__painel { max-width: 25rem; }
+.monte__painel { max-width: 26.5rem; }
 .monte h2 { font-size: var(--t-2); }
 .monte__grupo { margin: 1.6rem 0 0; padding: 0; border: 0; min-width: 0; }
 .monte__grupo legend { padding: 0; font-family: var(--titulo); font-weight: 600; font-size: 1.05rem; }
@@ -418,7 +418,7 @@ a { color: inherit; }
   display: grid;
   justify-items: center;
   gap: .4rem;
-  width: 3.8rem;
+  width: 3.5rem;
   cursor: pointer;
   position: relative;
 }
@@ -478,8 +478,8 @@ html:not(.tem-3d) .monte__grupo, html:not(.tem-3d) .monte__resumo { display: non
   .monte h2 { font-size: 1.45rem; }
   .monte__grupo { margin-top: .8rem; }
   .monte__grupo legend { font-size: .95rem; }
-  .cores { margin-top: .45rem; gap: .3rem .1rem; }
-  .cor { width: 3.6rem; gap: .25rem; }
+  .cores { margin-top: .45rem; gap: .3rem .05rem; }
+  .cor { width: 3.1rem; gap: .25rem; }
   .cor__amostra { width: 1.9rem; height: 1.9rem; }
   .cor__nome { font-size: .72rem; }
   .monte__resumo { margin-top: .9rem; padding-top: .8rem; }
