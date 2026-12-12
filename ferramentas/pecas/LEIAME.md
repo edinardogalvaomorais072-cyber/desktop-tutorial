@@ -39,3 +39,16 @@ materiais, as formas de torno, a luz e o render comuns às peças novas.
 ```
 
 Para testar: `suspensao.py saida.png 800 16 3` sai em uns 20 segundos.
+
+## Freio
+
+`freio.py` faz o disco de carbono-cerâmica (pistas furadas, aletas, material
+manchado com trincas finas), o chapéu escuro com doze presilhas de inox, o
+cubo e a pinça monobloco de seis pistões (campo de distância). A pinça é
+amarela por padrão; `vermelha` como 5º argumento troca a cor. Nada de nome
+escrito na pinça ou no disco.
+
+```sh
+/tmp/bvenv/bin/python -I freio.py /tmp/freio/freio.png 1600 128 1.2 amarela
+/tmp/bvenv/bin/python -I exportar.py /tmp/freio/freio.png ../../site/img/pecas/freio.webp
+```

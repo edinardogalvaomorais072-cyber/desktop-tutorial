@@ -398,7 +398,7 @@ a { color: inherit; }
   transition: opacity .6s ease .1s, transform .8s cubic-bezier(.2, .7, .2, 1) .1s;
 }
 .peca.ativa .peca__foto img { opacity: 1; transform: none; }
-/* peça em pé (mais alta que larga) ganha um pouco mais de altura */
+/* peça em pé ou redonda (não tão larga) ganha um pouco mais de altura */
 .peca.ativa .peca__foto--alta { max-height: calc(min(20rem, 34vh, 100vh - 32rem) + 1.6rem); }
 .peca__foto--alta img { max-height: min(20rem, 34vh, 100vh - 32rem); }
 .peca__foto figcaption { margin-top: .2rem; font-size: .75rem; color: var(--cinza); text-align: right; }

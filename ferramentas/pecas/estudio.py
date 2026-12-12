@@ -195,7 +195,8 @@ def caixa(nome, centro, tamanho, mat, chanfrar=0.002, segmentos=3):
     obj = bpy.context.object
     obj.name = nome
     obj.scale = tamanho
-    bpy.ops.object.transform_apply(scale=True)
+    # só a escala: a origem fica no centro da caixa, para girar no lugar
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     obj.data.materials.append(mat)
     bpy.ops.object.shade_smooth()
     if chanfrar:
@@ -238,8 +239,12 @@ def parafuso(base, direcao, mat, raio=0.0085):
 
 
 # ---- estúdio e render ------------------------------------------------------------
-def estudio(alvo, escala=1.0):
-    """Softboxes, recortes e um céu escuro que o metal reflete."""
+def estudio(alvo, escala=1.0, virar=False):
+    """Softboxes, recortes e um céu escuro que o metal reflete.
+
+    As luzes foram acertadas para a câmera do lado +Y; com virar=True elas
+    passam para o lado -Y, para peças fotografadas do outro lado.
+    """
     cena = bpy.context.scene
     alvo = Vector(alvo)
 
@@ -254,7 +259,10 @@ def estudio(alvo, escala=1.0):
             dados.size = tamanho * escala
         obj = bpy.data.objects.new(nome, dados)
         cena.collection.objects.link(obj)
-        obj.location = alvo + Vector(pos) * escala
+        pos = Vector(pos)
+        if virar:
+            pos.y = -pos.y
+        obj.location = alvo + pos * escala
         obj.rotation_euler = (alvo - obj.location).to_track_quat("-Z", "Y").to_euler()
         obj.visible_camera = False
         return obj
@@ -318,3 +326,35 @@ def renderizar(saida, largura, proporcao, amostras):
     cena.render.filepath = saida
     bpy.ops.render.render(write_still=True)
     print("salvo", saida)
+
+
+def torno_fechado(nome, perfil, origem, direcao, mat, lados=128, angulo_quina=35):
+    """Superfície de revolução de um perfil fechado (sem repetir o 1º ponto)."""
+    import bmesh
+    obj = torno(nome, list(perfil) + [perfil[0]], origem, direcao, mat, lados=lados, fechar=False)
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(obj.data)
+    bm.free()
+    obj.data.polygons.foreach_set("use_smooth", np.ones(len(obj.data.polygons), dtype=bool))
+    obj.data.set_sharp_from_angle(angle=math.radians(angulo_quina))
+    return obj
+
+
+def furar(alvos, furos):
+    """Junta os cilindros de 'furos' num objeto só e subtrai dos 'alvos'."""
+    bpy.ops.object.select_all(action="DESELECT")
+    for f in furos:
+        f.select_set(True)
+    bpy.context.view_layer.objects.active = furos[0]
+    bpy.ops.object.join()
+    broca = bpy.context.object
+    broca.hide_render = True
+    for alvo in alvos:
+        mod = alvo.modifiers.new("Furos", "BOOLEAN")
+        mod.operation = "DIFFERENCE"
+        mod.object = broca
+        mod.solver = "MANIFOLD"
+    return broca
