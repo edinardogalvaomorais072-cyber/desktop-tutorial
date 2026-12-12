@@ -87,3 +87,14 @@ form.addEventListener("submit", (e) => {
   msg.textContent = `Test drive agendado, ${nome}. (Demonstração: nenhum dado foi enviado.)`;
   form.reset();
 });
+
+// Letreiro do topo: mantém o traço com a mesma espessura em pixels em qualquer tela.
+const letreiro = document.querySelector(".hero__letreiro");
+if (letreiro) {
+  const ajustar = () => {
+    const largura = letreiro.getBoundingClientRect().width;
+    if (largura) letreiro.style.setProperty("--k", String(letreiro.viewBox.baseVal.width / largura));
+  };
+  ajustar();
+  window.addEventListener("resize", ajustar);
+}
