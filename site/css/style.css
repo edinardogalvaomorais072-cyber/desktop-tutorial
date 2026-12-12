@@ -350,7 +350,6 @@ a { color: inherit; }
 .detalhes div { border-top: 2px solid var(--giz); padding-top: 1.1rem; }
 .detalhes dt { font-family: var(--titulo); font-weight: 600; font-size: var(--t-1); }
 .detalhes dd { margin: .5rem 0 0; color: var(--cinza); }
-.fonte { margin-top: 2.5rem; font-size: .85rem; color: var(--cinza); }
 
 /* Peça por peça: texto preso na tela, câmera do carro vai até cada peça --- */
 .pecas { position: relative; }
@@ -407,7 +406,6 @@ a { color: inherit; }
 .pecas__progresso { display: flex; gap: .4rem; margin-top: 1.75rem; }
 .pecas__progresso span { flex: 1; height: 2px; background: var(--linha); transition: background-color .35s; }
 .pecas__progresso span.feito { background: var(--giz); }
-.pecas .fonte { margin-top: 1.25rem; }
 /* os marcos não aparecem: só dão o tamanho da rolagem e as paradas da câmera */
 /* começam e terminam com o texto já preso na tela: o primeiro marco fica no
    meio da tela quando a seção encosta no topo, e o último antes de ela soltar */
@@ -443,7 +441,6 @@ a { color: inherit; }
   .peca__foto figcaption { margin-top: 0; font-size: .7rem; }
   .peca p { font-size: .95rem; line-height: 1.5; }
   .pecas__progresso { margin-top: 1rem; }
-  .pecas .fonte { margin-top: .75rem; font-size: .75rem; }
   .pecas__marcos { --marco: 80vh; }
 }
 
