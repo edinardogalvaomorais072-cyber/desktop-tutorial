@@ -24,8 +24,8 @@ const ERRO = "Não foi possível abrir o modelo 3D neste navegador. A foto do ca
 // Abertura de cinema: a página começa preta (.abertura no HTML), os faróis
 // acendem primeiro, depois a luz de recorte desenha a silhueta e o estúdio
 // acende com a câmera chegando ao carro. Só então o texto aparece.
-// Clique, toque, tecla ou rolagem aceleram até o fim. Se o carro demorar
-// a carregar, a abertura é cancelada e a página aparece como sempre.
+// Clique, toque, tecla ou rolagem aceleram até o fim. Enquanto o carro
+// carrega, a cortina espera (até 25 s); depois disso a página aparece como sempre.
 const html = document.documentElement;
 const cortina = document.querySelector(".abertura");
 const abertura = { ativa: false, t: -1, vel: 1, clara: 0, dur: 1300, ui: false };
@@ -47,11 +47,12 @@ if (cortina) {
     html.classList.add("abrindo");
     abertura.ativa = true;
     window.scrollTo(0, 0);
-    // carro demorando: desiste da abertura e mostra a página
-    setTimeout(() => { if (abertura.ativa && abertura.t < 0) soltarCortina(true); }, 15000);
+    // carro demorando muito: desiste da abertura e mostra a página
+    setTimeout(() => { if (abertura.ativa && abertura.t < 0) soltarCortina(true); }, 25000);
+    // Enquanto o carro carrega, um clique não cancela nada (a abertura espera);
+    // quem rolar a página durante a carga cai direto no conteúdo (ver "pronto").
     const pular = () => {
-      if (!abertura.ativa) return;
-      if (abertura.t < 0) { soltarCortina(true); return; }
+      if (!abertura.ativa || abertura.t < 0) return;
       abertura.vel = 6;
       if (!abertura.clara) { abertura.clara = performance.now(); abertura.dur = 450; cortina.classList.add("abertura--sai"); }
     };
