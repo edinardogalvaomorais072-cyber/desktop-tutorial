@@ -182,7 +182,57 @@ a { color: inherit; }
 .botao--chip[aria-pressed="true"] { background: var(--giz); color: var(--asfalto); border-color: var(--giz); }
 .botao--chip:disabled { opacity: .45; cursor: progress; }
 .hero__texto { margin-top: 1rem; display: grid; justify-items: center; gap: 1rem; }
-.hero h1 { font-size: var(--t-3); letter-spacing: .01em; }
+/* título: silhueta branca com contraluz. Um halo fixo e uma luz que passa
+   devagar por trás, de um lado para o outro */
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.hero__titulo {
+  position: relative;
+  isolation: isolate;
+  width: min(88vw, 36rem);
+  margin: .5rem 0;
+  line-height: 0;
+  color: #f3f2ee;
+}
+.hero__silhueta {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* contorno escuro fino separa o traço do carro 3D atrás; depois o brilho */
+  filter: drop-shadow(0 0 1.5px rgb(0 0 0 / .6)) drop-shadow(0 0 4px rgb(255 255 255 / .45)) drop-shadow(0 0 18px rgb(205 218 240 / .3));
+}
+.hero__titulo::before,
+.hero__titulo::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+.hero__titulo::after {
+  inset: -30% -10%;
+  background: radial-gradient(ellipse 50% 46% at 50% 56%, rgb(225 232 245 / .2), transparent 72%);
+  filter: blur(12px);
+}
+.hero__titulo::before {
+  top: -45%;
+  bottom: -45%;
+  left: 18%;
+  width: 64%;
+  background: radial-gradient(ellipse 40% 50% at 50% 55%, rgb(255 255 255 / .34), rgb(210 222 242 / .12) 45%, transparent 72%);
+  filter: blur(16px);
+  animation: contraluz 7s ease-in-out infinite alternate;
+}
+@keyframes contraluz {
+  from { transform: translateX(-34%); opacity: .7; }
+  50% { opacity: 1; }
+  to { transform: translateX(34%); opacity: .7; }
+}
 .hero__texto p { color: var(--cinza); font-size: var(--t-1); max-width: 30ch; }
 .hero .botao { margin-top: .75rem; }
 
