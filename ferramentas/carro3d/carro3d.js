@@ -12,6 +12,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { montarEstudio, manchaSuave } from "./luz.js";
 import { criarReflexo } from "./reflexo.js";
+import { prepararCores, comporFoto } from "./configurador.js";
 
 const lugar = document.getElementById("carro-3d");      // espaço do carro no topo (tem a foto de espera)
 const aviso = document.getElementById("carro-estado");
@@ -38,7 +39,10 @@ const LUZES = {
   freios:    { chave: [-0.8, 0.6, -0.4], forca: 3.4, cor: 0xffe6cc, contra: 2.4, estudio: 3.2, expo: 1.1,  leds: 1.0 },
   aero:      { chave: [0.4, 1, 0.3],   forca: 3.2, cor: 0xffffff, contra: 2.0, estudio: 5.4, expo: 1.1,  leds: 1.1 },
   assist:    { chave: [0.2, 1, 0.2],    forca: 3.0, cor: 0xffffff, contra: 1.2, estudio: 0.6, expo: 1.15, leds: 0.9 },
+  // monte o seu: luz clara de showroom, igual nas três paradas
+  monte:     { chave: [-0.5, 1, 0.45],  forca: 3.2, cor: 0xffffff, contra: 1.8, estudio: 2.6, expo: 1.12, leds: 1.0 },
 };
+LUZES.monte_pintura = LUZES.monte_rodas = LUZES.monte_pincas = LUZES.monte;
 
 const CENAS = {
   topo:      { dir: [-0.66, 0.18, 0.73], dist: 10, alvo: [0, 1.05, 0],    lado: 0,  portas: 0, capo: 0 },
@@ -54,6 +58,13 @@ const CENAS = {
   freios:    { dir: [-0.97, 0.12, -0.2], dist: 3.6, alvo: [-0.8, 0.36, -1.25], lado: -1, portas: 0, capo: 0, local: 1, subir: 0.26 },
   aero:      { dir: [-0.5, 0.6, 0.62],   dist: 9.5, alvo: [0, 0.7, 0.2],      lado: -1, portas: 0, capo: 0, local: 1, subir: 0.26 },
   assist:    { dir: [-0.38, 0.92, 0.03], dist: 12.5, alvo: [0, 0.3, 0],        lado: -1, portas: 0, capo: 0, local: 1, subir: 0.26 },
+  // Monte o seu: o carro gira devagar; ao escolher uma cor, ele para e a
+  // câmera vai à lateral (pintura) ou até a roda dianteira (rodas e pinças).
+  // cel: no celular, quanto a câmera se afasta (o padrão é 1,8)
+  monte:        { dir: [-0.72, 0.2, 0.66],  dist: 10.5, alvo: [0, 0.6, 0],        lado: -1, portas: 0, capo: 0, subir: 0.31, cel: 1.6 },
+  monte_pintura:{ dir: [-0.93, 0.15, 0.34], dist: 9.4,  alvo: [0, 0.6, 0.05],     lado: -1, portas: 0, capo: 0, subir: 0.31, cel: 1.75 },
+  monte_rodas:  { dir: [-0.88, 0.12, 0.46], dist: 3.7,  alvo: [-0.8, 0.36, 1.2],  lado: -1, portas: 0, capo: 0, subir: 0.33, cel: 1.6 },
+  monte_pincas: { dir: [-0.98, 0.06, 0.18], dist: 2.9,  alvo: [-0.8, 0.36, 1.16], lado: -1, portas: 0, capo: 0, subir: 0.33, cel: 1.6 },
 };
 
 function falhar() {
@@ -237,19 +248,27 @@ function iniciar() {
       t = (meio - centros[i]) / (centros[i + 1] - centros[i]);
     }
     t = calmo.matches ? Math.round(t) : suave(Math.min(1, Math.max(0, t)));
-    const a = CENAS[secoes[i].dataset.cena];
-    const b = CENAS[secoes[Math.min(i + 1, secoes.length - 1)].dataset.cena];
+    // a seção "monte o seu" tem três paradas; vale a da última escolha
+    const sa = secoes[i], sb = secoes[Math.min(i + 1, secoes.length - 1)];
+    const nomeA = sa.dataset.cena === "monte" ? focoMonte : sa.dataset.cena;
+    const nomeB = sb.dataset.cena === "monte" ? focoMonte : sb.dataset.cena;
+    pesoMonte = sa === sb ? +(sa.dataset.cena === "monte")
+      : (sa.dataset.cena === "monte" ? 1 - t : 0) + (sb.dataset.cena === "monte" ? t : 0);
+    if (pesoMonte < 0.05 && focoMonte !== "monte") { focoMonte = "monte"; clearTimeout(voltaFoco); }
+    const a = CENAS[nomeA];
+    const b = CENAS[nomeB];
     const mix = (x, y) => x + (y - x) * t;
     pedido.dir.set(...a.dir).normalize().lerp(new Vector3(...b.dir).normalize(), t).normalize();
-    pedido.dist = mix(a.dist, b.dist) * (estreito ? 1.8 : 1);
+    const longe = (c) => c.dist * (estreito ? c.cel ?? 1.8 : 1);
+    pedido.dist = mix(longe(a), longe(b));
     pedido.alvo.set(...a.alvo).lerp(new Vector3(...b.alvo), t);
     pedido.lado = estreito ? 0 : mix(a.lado, b.lado);
     pedido.portas = mix(a.portas, b.portas);
     pedido.capo = mix(a.capo, b.capo);
     pedido.local = mix(a.local || 0, b.local || 0);
     pedido.subir = mix(a.subir ?? 0.16, b.subir ?? 0.16);
-    const la = LUZES[secoes[i].dataset.cena];
-    const lb = LUZES[secoes[Math.min(i + 1, secoes.length - 1)].dataset.cena];
+    const la = LUZES[nomeA];
+    const lb = LUZES[nomeB];
     luzPedida.chave.set(...la.chave).normalize().lerp(new Vector3(...lb.chave).normalize(), t).normalize();
     luzPedida.forca = mix(la.forca, lb.forca);
     luzPedida.cor.set(la.cor).lerp(new Color(lb.cor), t);
@@ -295,6 +314,7 @@ function iniciar() {
     contato.scale.set((caixa.max.x - caixa.min.x) * 1.25, (caixa.max.z - caixa.min.z) * 1.12, 1);
     raiz.add(contato); // gira junto com o carro
     acenderLuzes(caixa);
+    cores = prepararCores(raiz, caixa);
     raiz.add(cabine);
     mixer = new AnimationMixer(raiz);
     for (const clipe of gltf.animations) {
@@ -322,6 +342,58 @@ function iniciar() {
     loader.load(leve ? lugar.dataset.modelo : lugar.dataset.modeloCompleto || lugar.dataset.modelo, pronto, undefined, falhar);
   }
 
+  // Monte o seu ------------------------------------------------------------
+  let cores = null;
+  let focoMonte = "monte";   // qual parada da seção está valendo
+  let pesoMonte = 0;          // 0 a 1: quanto a câmera está na seção
+  let giroMonte = 0;          // o giro de showroom, somado ao giro do botão
+  let voltaFoco = null;
+  const FOCOS = { pintura: "monte_pintura", rodas: "monte_rodas", pincas: "monte_pincas" };
+  window.addEventListener("configurar", (e) => {
+    const { parte, valor } = e.detail || {};
+    if (cores) cores.escolher(parte, valor, calmo.matches);
+    focoMonte = FOCOS[parte] || "monte";
+    // depois de um tempo sem escolher nada, volta a girar
+    clearTimeout(voltaFoco);
+    voltaFoco = setTimeout(() => { focoMonte = "monte"; lerRolagem(); pedirQuadro(); }, 8000);
+    relogio.getDelta();
+    lerRolagem();
+    pedirQuadro();
+  });
+
+  // Foto: um quadro de 1600 x 1000, de três quartos pela frente, com o fundo
+  // do estúdio e a legenda. A tela volta ao normal no mesmo instante.
+  window.addEventListener("tirar-foto", (e) => {
+    if (!raiz) return;
+    const W = 1600, H = 1000;
+    const razao = renderer.getPixelRatio();
+    renderer.setPixelRatio(1);
+    renderer.setSize(W, H, false);
+    camera.aspect = W / H;
+    camera.clearViewOffset();
+    camera.updateProjectionMatrix();
+    const giro = atual.giro + giroMonte;
+    const d = new Vector3(-0.8, 0.17, 0.58).normalize().applyAxisAngle(EIXO_Y, giro);
+    camera.position.copy(d).multiplyScalar(8.2).add(new Vector3(0, 0.58, 0));
+    camera.lookAt(0, 0.58, 0);
+    camera.updateMatrixWorld();
+    const h = Math.hypot(d.x, d.z) || 1;
+    const p = new Vector3(-d.x / h * RAIO, piso, -d.z / h * RAIO).project(camera);
+    const horizonte = ((1 - p.y) / 2) * H;
+    const luzX = ((p.x + 1) / 2) * W + W * 0.1;
+    renderer.shadowMap.needsUpdate = true;
+    reflexo.desenhar(renderer, cena, camera);
+    renderer.render(cena, camera);
+    const promessa = comporFoto(renderer.domElement, horizonte, luzX, e.detail?.legenda || "");
+    renderer.setPixelRatio(razao);
+    sombraAntes = "";
+    enquadrar();
+    desenhar();
+    promessa.then((blob) => {
+      if (blob) window.dispatchEvent(new CustomEvent("foto-pronta", { detail: { url: URL.createObjectURL(blob) } }));
+    });
+  });
+
   const relogio = new Clock();
   let quadro = null;
   function pedirQuadro() {
@@ -346,9 +418,22 @@ function iniciar() {
         Math.abs(atual.subir - pedido.subir) > 1e-3) mexendo = true;
 
     if (botoes.girando) { atual.giro += dt * 0.6; mexendo = true; }
-    if (raiz) raiz.rotation.y = atual.giro;
+    // Monte o seu: gira devagar enquanto ninguém escolhe; ao escolher, para na
+    // volta inteira mais próxima, de frente para a câmera
+    if (pesoMonte > 0.6 && focoMonte === "monte" && !botoes.girando && !calmo.matches) {
+      giroMonte += dt * 0.22;
+      mexendo = true;
+    } else {
+      const volta = Math.round(giroMonte / (Math.PI * 2)) * Math.PI * 2;
+      if (Math.abs(giroMonte - volta) > 1e-3) {
+        giroMonte = chegar(giroMonte, volta, calmo.matches ? 1 : 1 - Math.exp(-dt * 2.5));
+        mexendo = true;
+      } else giroMonte = volta;
+    }
+    const giroTotal = atual.giro + giroMonte;
+    if (raiz) raiz.rotation.y = giroTotal;
     // nas cenas de peça a câmera acompanha o giro do carro (no máximo meia volta)
-    const giroCurto = Math.atan2(Math.sin(atual.giro), Math.cos(atual.giro));
+    const giroCurto = Math.atan2(Math.sin(giroTotal), Math.cos(giroTotal));
     dirCam.copy(atual.dir).applyAxisAngle(EIXO_Y, giroCurto * atual.local);
     alvoCam.copy(atual.alvo).applyAxisAngle(EIXO_Y, giroCurto * atual.local);
 
@@ -366,7 +451,11 @@ function iniciar() {
     recorte.position.set(-dirCam.x * 10, 4, -dirCam.z * 10);
     recorte.intensity = luzAtual.contra;
     // os softboxes refletidos andam com a cena e com o giro do carro
-    cena.environmentRotation.y = luzAtual.estudio - atual.giro * 0.5;
+    cena.environmentRotation.y = luzAtual.estudio - giroTotal * 0.5;
+    if (cores) {
+      raiz.updateMatrixWorld();
+      if (cores.animar(dt, raiz)) mexendo = true;
+    }
     renderer.toneMappingExposure = luzAtual.expo;
     // faróis e lanternas: mais fortes nas cenas escuras e quando o motor sobe de giro
     // faróis sempre acesos; as lanternas ficam como no modelo e só brilham mais
@@ -407,7 +496,7 @@ function iniciar() {
     } else {
       camera.clearViewOffset();
     }
-    const sombraAgora = [atual.giro, luzAtual.chave.x, luzAtual.chave.y, luzAtual.chave.z,
+    const sombraAgora = [giroTotal, luzAtual.chave.x, luzAtual.chave.y, luzAtual.chave.z,
       ...Object.values(aberturas)].map((v) => v.toFixed(3)).join();
     if (sombraAgora !== sombraAntes) { renderer.shadowMap.needsUpdate = true; sombraAntes = sombraAgora; }
     marcarHorizonte();

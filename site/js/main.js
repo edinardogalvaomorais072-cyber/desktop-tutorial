@@ -173,3 +173,36 @@ if (letreiro) {
     atualizar();
   }
 }
+
+// Monte o seu: cada escolha troca a cor do carro 3D (carro3d.js ouve "configurar")
+const monte = document.getElementById("monte-form");
+if (monte) {
+  const resumo = document.getElementById("monte-resumo");
+  const escolha = (grupo) => monte.querySelector(`input[name="${grupo}"]:checked`);
+  const frase = () =>
+    `${escolha("pintura").dataset.nome}, rodas ${escolha("rodas").dataset.plural} e pinças ${escolha("pincas").dataset.plural}.`;
+
+  monte.addEventListener("submit", (e) => e.preventDefault());
+  monte.addEventListener("change", (e) => {
+    const campo = e.target;
+    if (campo.type !== "radio") return;
+    resumo.textContent = frase();
+    window.dispatchEvent(new CustomEvent("configurar", { detail: { parte: campo.name, valor: campo.value } }));
+  });
+
+  // Foto: o carro 3D desenha a imagem e devolve o endereço dela em "foto-pronta"
+  const dialogo = document.getElementById("foto");
+  const imagem = document.getElementById("foto-img");
+  const baixar = document.getElementById("foto-baixar");
+  document.getElementById("monte-foto").addEventListener("click", () => {
+    window.dispatchEvent(new CustomEvent("tirar-foto", { detail: { legenda: frase().slice(0, -1) } }));
+  });
+  window.addEventListener("foto-pronta", (e) => {
+    if (imagem.src.startsWith("blob:")) URL.revokeObjectURL(imagem.src);
+    imagem.src = baixar.href = e.detail.url;
+    imagem.alt = `O carro em ${frase().toLowerCase()}`;
+    if (dialogo.showModal) dialogo.showModal();
+    else dialogo.setAttribute("open", "");
+  });
+  document.getElementById("foto-fechar").addEventListener("click", () => dialogo.close());
+}

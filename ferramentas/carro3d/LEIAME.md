@@ -1,6 +1,6 @@
 # Visualizador 3D do GT3 RS
 
-`carro3d.js` (carro do topo) e `motor3d.js` (motor da seção de engenharia) são o código 3D da landing. `luz.js` tem as peças de luz dos dois, e `reflexo.js` desenha o reflexo difuso do carro no chão do estúdio. `entrada.js` junta tudo, e o código é empacotado com o three.js em `site/js/carro3d.min.js`:
+`carro3d.js` (carro do topo) e `motor3d.js` (motor da seção de engenharia) são o código 3D da landing. `luz.js` tem as peças de luz dos dois, `reflexo.js` desenha o reflexo difuso do carro no chão do estúdio, e `configurador.js` troca as cores da pintura, das rodas e das pinças (seção "Monte o seu") e monta a foto da configuração. `entrada.js` junta tudo, e o código é empacotado com o three.js em `site/js/carro3d.min.js`:
 
 O estúdio atrás do carro (parede, chão e horizonte) é CSS: `.estudio` em `site/css/style.css`. O `carro3d.js` move o horizonte (`--horizonte`) e a luz da parede (`--luz-x`) junto com a câmera.
 

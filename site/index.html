@@ -36,6 +36,7 @@
       <a href="#engenharia">Engenharia</a>
       <a href="#pista">Pista</a>
       <a href="#pecas">Detalhes</a>
+      <a href="#monte">Monte o seu</a>
       <a class="botao botao--pequeno" href="#test-drive">Agendar test drive</a>
     </nav>
   </header>
@@ -220,6 +221,60 @@
         <div data-cena="assist"></div>
       </div>
     </section>
+
+    <section class="monte" id="monte" aria-labelledby="monte-titulo">
+      <div class="monte__palco">
+        <form class="monte__painel" id="monte-form">
+          <h2 id="monte-titulo">Monte o seu</h2>
+          <p class="monte__sem3d">Para trocar as cores, abra a página num navegador com 3D.</p>
+          <fieldset class="monte__grupo">
+            <legend>Pintura</legend>
+            <div class="cores">
+              <label class="cor"><input type="radio" name="pintura" value="grafite" data-nome="Grafite" checked><span class="cor__amostra" style="--cor: #33363a"></span><span class="cor__nome">Grafite</span></label>
+              <label class="cor"><input type="radio" name="pintura" value="branco" data-nome="Branco"><span class="cor__amostra" style="--cor: #e4e4df"></span><span class="cor__nome">Branco</span></label>
+              <label class="cor"><input type="radio" name="pintura" value="verde" data-nome="Verde"><span class="cor__amostra" style="--cor: #6a9f2e"></span><span class="cor__nome">Verde</span></label>
+              <label class="cor"><input type="radio" name="pintura" value="laranja" data-nome="Laranja"><span class="cor__amostra" style="--cor: #e0601f"></span><span class="cor__nome">Laranja</span></label>
+              <label class="cor"><input type="radio" name="pintura" value="preto" data-nome="Preto"><span class="cor__amostra" style="--cor: #0c0c0d"></span><span class="cor__nome">Preto</span></label>
+            </div>
+          </fieldset>
+          <fieldset class="monte__grupo">
+            <legend>Rodas</legend>
+            <div class="cores">
+              <label class="cor"><input type="radio" name="rodas" value="preta" data-nome="Preta" data-plural="pretas" checked><span class="cor__amostra" style="--cor: #1b1c1e"></span><span class="cor__nome">Preta</span></label>
+              <label class="cor"><input type="radio" name="rodas" value="prata" data-nome="Prata" data-plural="prateadas"><span class="cor__amostra" style="--cor: #b9bdc2"></span><span class="cor__nome">Prata</span></label>
+              <label class="cor"><input type="radio" name="rodas" value="bronze" data-nome="Bronze" data-plural="bronze"><span class="cor__amostra" style="--cor: #7d5f3c"></span><span class="cor__nome">Bronze</span></label>
+            </div>
+          </fieldset>
+          <fieldset class="monte__grupo">
+            <legend>Pinças de freio</legend>
+            <div class="cores">
+              <label class="cor"><input type="radio" name="pincas" value="vermelha" data-nome="Vermelha" data-plural="vermelhas" checked><span class="cor__amostra" style="--cor: #d22b20"></span><span class="cor__nome">Vermelha</span></label>
+              <label class="cor"><input type="radio" name="pincas" value="amarela" data-nome="Amarela" data-plural="amarelas"><span class="cor__amostra" style="--cor: #e8b812"></span><span class="cor__nome">Amarela</span></label>
+              <label class="cor"><input type="radio" name="pincas" value="preta" data-nome="Preta" data-plural="pretas"><span class="cor__amostra" style="--cor: #1b1c1e"></span><span class="cor__nome">Preta</span></label>
+              <label class="cor"><input type="radio" name="pincas" value="verde" data-nome="Verde" data-plural="verdes"><span class="cor__amostra" style="--cor: #6a9f2e"></span><span class="cor__nome">Verde</span></label>
+            </div>
+          </fieldset>
+          <div class="monte__resumo">
+            <p id="monte-resumo" aria-live="polite">Grafite, rodas pretas e pinças vermelhas.</p>
+            <button class="botao botao--chip" type="button" id="monte-foto">Salvar foto</button>
+          </div>
+        </form>
+      </div>
+      <div class="monte__marcos" aria-hidden="true">
+        <div data-cena="monte"></div>
+        <div data-cena="monte"></div>
+      </div>
+    </section>
+
+    <!-- foto da configuração, gerada pelo carro 3D -->
+    <dialog class="foto" id="foto" aria-labelledby="foto-titulo">
+      <h2 id="foto-titulo" class="oculto">Foto da sua configuração</h2>
+      <img id="foto-img" alt="">
+      <div class="foto__acoes">
+        <a class="botao" id="foto-baixar" download="minha-configuracao.jpg" href="#">Baixar foto</a>
+        <button class="botao botao--chip" type="button" id="foto-fechar">Fechar</button>
+      </div>
+    </dialog>
 
     <section class="test-drive" id="test-drive" aria-labelledby="td-titulo" data-cena="testdrive">
       <div class="test-drive__dentro">

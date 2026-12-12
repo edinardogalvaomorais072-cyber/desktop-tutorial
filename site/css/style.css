@@ -397,6 +397,109 @@ a { color: inherit; }
   .pecas__marcos { --marco: 80vh; }
 }
 
+/* Monte o seu: painel de cores preso na tela, carro 3D ao lado ---------- */
+.monte { position: relative; }
+.monte__palco {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: grid;
+  align-items: center;
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 4.5rem var(--margem) 2rem;
+}
+.monte__painel { max-width: 25rem; }
+.monte h2 { font-size: var(--t-2); }
+.monte__grupo { margin: 1.6rem 0 0; padding: 0; border: 0; min-width: 0; }
+.monte__grupo legend { padding: 0; font-family: var(--titulo); font-weight: 600; font-size: 1.05rem; }
+.cores { display: flex; flex-wrap: wrap; gap: .4rem .25rem; margin-top: .7rem; }
+.cor {
+  display: grid;
+  justify-items: center;
+  gap: .4rem;
+  width: 3.8rem;
+  cursor: pointer;
+  position: relative;
+}
+/* o rádio continua lá para o teclado e o leitor de tela; a amostra é o que se vê */
+.cor input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.cor__amostra {
+  width: 2.3rem;
+  height: 2.3rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgb(255 255 255 / .28), transparent 55%), var(--cor);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .16), 0 3px 8px rgb(0 0 0 / .45);
+  outline: 2px solid transparent;
+  outline-offset: 3px;
+  transition: outline-color .15s, transform .15s;
+}
+.cor__nome { font-size: .8rem; color: var(--cinza); }
+.cor:hover .cor__amostra { transform: scale(1.06); }
+.cor input:checked + .cor__amostra { outline-color: var(--giz); }
+.cor input:checked ~ .cor__nome { color: var(--giz); }
+.cor input:focus-visible + .cor__amostra { outline: 2px dashed var(--giz); }
+.monte__resumo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem 1rem;
+  margin-top: 1.75rem;
+  padding-top: 1.1rem;
+  border-top: 2px solid var(--giz);
+}
+.monte__resumo p { color: var(--giz); font-family: var(--titulo); font-weight: 600; font-size: 1.05rem; max-width: 22ch; }
+.monte__sem3d { margin-top: 1rem; color: var(--cinza); }
+.tem-3d .monte__sem3d { display: none; }
+html:not(.tem-3d) .monte__grupo, html:not(.tem-3d) .monte__resumo { display: none; }
+/* os marcos não aparecem: seguram a câmera na seção enquanto o painel está preso */
+.monte__marcos {
+  --marco: 60vh;
+  margin-top: calc(-100vh + 50vh - var(--marco) / 2);
+  padding-bottom: calc(50vh - var(--marco) / 2);
+  visibility: hidden;
+  pointer-events: none;
+}
+.monte__marcos > div { height: var(--marco); }
+@media (min-width: 860px) {
+  .tem-3d .monte__painel {
+    justify-self: end;
+    padding: 1.75rem 2rem 1.6rem;
+    border-radius: 6px;
+    background: rgb(22 23 25 / .72);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+  }
+}
+@media (max-width: 859px) {
+  .monte__palco { align-items: end; padding: 4rem var(--margem) 1rem; }
+  .tem-3d .monte__painel { max-width: none; background: rgb(26 28 30 / .9); border-radius: 6px; padding: 1rem 1.1rem; }
+  .monte h2 { font-size: 1.45rem; }
+  .monte__grupo { margin-top: .8rem; }
+  .monte__grupo legend { font-size: .95rem; }
+  .cores { margin-top: .45rem; gap: .3rem .1rem; }
+  .cor { width: 3.6rem; gap: .25rem; }
+  .cor__amostra { width: 1.9rem; height: 1.9rem; }
+  .cor__nome { font-size: .72rem; }
+  .monte__resumo { margin-top: .9rem; padding-top: .8rem; }
+  .monte__resumo p { font-size: .95rem; }
+  .monte__marcos { --marco: 50vh; }
+}
+
+/* Foto da configuração */
+.foto {
+  width: min(56rem, calc(100vw - 2rem));
+  padding: 0;
+  border: 1px solid var(--linha);
+  border-radius: 8px;
+  background: var(--grafite);
+  color: var(--giz);
+}
+.foto::backdrop { background: rgb(10 11 12 / .78); }
+.foto img { display: block; width: 100%; height: auto; }
+.foto__acoes { display: flex; flex-wrap: wrap; gap: .75rem; padding: 1rem; }
+
 /* Test drive ----------------------------------------------------------- */
 .test-drive { background: var(--grafite); padding: clamp(3.5rem, 8vw, 6rem) var(--margem); }
 .test-drive__dentro { max-width: calc(var(--max) - 2 * var(--margem)); margin: 0 auto; }
@@ -608,7 +711,8 @@ html:not(.tem-3d) .estudio { display: none; }
 /* o chão do estúdio é mais claro que a página: uma sombra larga e escura
    atrás dos textos mantém a leitura sobre ele */
 .tem-3d .hero p, .tem-3d .motor p, .tem-3d .motor h2, .tem-3d .pista p, .tem-3d .pista h2, .tem-3d .pista h3,
-.tem-3d .test-drive p, .tem-3d .test-drive h2, .tem-3d .test-drive label, .tem-3d .pecas h2, .tem-3d .peca h3, .tem-3d .pecas p {
+.tem-3d .test-drive p, .tem-3d .test-drive h2, .tem-3d .test-drive label, .tem-3d .pecas h2, .tem-3d .peca h3, .tem-3d .pecas p,
+.tem-3d .monte h2, .tem-3d .monte legend, .tem-3d .monte p {
   text-shadow: 0 0 .9em rgb(16 17 19 / .85), 0 0 .3em rgb(16 17 19 / .6);
 }
 @media (prefers-reduced-motion: reduce) {
