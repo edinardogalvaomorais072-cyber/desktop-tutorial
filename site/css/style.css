@@ -358,7 +358,12 @@ a { color: inherit; }
   padding: 4.5rem var(--margem) 2rem;
 }
 .motor-3d { position: relative; height: min(70vh, 40rem); }
-.motor-3d canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.motor-3d canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+  /* bordas esfumadas: a poça de luz do chão não mostra o limite do quadro */
+  -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 68%, transparent 100%);
+  mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 68%, transparent 100%);
+}
 .motor-3d__foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .motor-3d--pronto .motor-3d__foto { visibility: hidden; }
 .engenharia h2 { font-size: var(--t-2); }

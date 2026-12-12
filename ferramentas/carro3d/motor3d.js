@@ -3,11 +3,12 @@
 // gira e se desmonta em etapas (lados, tampa, escape), e o texto da etapa muda.
 import {
   WebGLRenderer, Scene, PerspectiveCamera, PMREMGenerator, DirectionalLight,
-  ACESFilmicToneMapping, SRGBColorSpace, Vector3, Clock,
+  ACESFilmicToneMapping, SRGBColorSpace, Vector3, Clock, Color, Mesh, PlaneGeometry,
+  ShadowMaterial, MeshBasicMaterial, PCFSoftShadowMap, Box3,
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import { montarEstudio, manchaSuave } from "./luz.js";
 
 const secao = document.getElementById("engenharia");
 const lugar = document.getElementById("motor-3d");
@@ -21,6 +22,15 @@ const PECAS = {
   Tampa:              { para: [0, 0.34, 0],  de: 0.47, ate: 0.67 },
   Escape:             { para: [0, 0, -0.42], de: 0.72, ate: 0.9 },
 };
+
+// Luz de cada etapa do texto, misturada conforme a rolagem.
+// chave: de onde vem a luz que faz a sombra; contra: recorte atrás do motor
+const LUZES = [
+  { chave: [-0.6, 1, 0.5], forca: 3.0, cor: 0xfff1e0, contra: 1.6, expo: 0.85 }, // estúdio
+  { chave: [1, 0.6, 0.2],  forca: 3.4, cor: 0xffd7aa, contra: 2.6, expo: 0.8 },  // lateral quente: mostra os lados abrindo
+  { chave: [0.1, 1, 0.1],  forca: 3.6, cor: 0xffffff, contra: 1.4, expo: 0.85 }, // de cima: sombra da tampa subindo
+  { chave: [-0.4, 0.5, -1], forca: 3.2, cor: 0xdfe8ff, contra: 2.8, expo: 0.82 }, // fria por trás: o escape saindo
+];
 
 // Etapa do texto: muda a cada quarto da seção.
 function marcarEtapa(p) {
@@ -60,16 +70,42 @@ function iniciar() {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.8;
+  renderer.toneMappingExposure = 0.85;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false; // refeita só quando peças ou luz mudam
+  const celular = window.matchMedia("(max-width: 859px), (pointer: coarse)").matches;
 
   const cena = new Scene();
-  cena.environment = new PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-  const luz = new DirectionalLight(0xffffff, 1.4);
-  luz.position.set(3, 5, 2);
-  cena.add(luz);
-  const recorte = new DirectionalLight(0xdfe6ff, 0.9);
-  recorte.position.set(-4, 2, -4);
+  cena.environment = new PMREMGenerator(renderer).fromScene(montarEstudio(), 0.02).texture;
+  cena.environmentIntensity = 1.1;
+  const luz = new DirectionalLight(0xffffff, 3);
+  luz.castShadow = true;
+  luz.shadow.mapSize.set(celular ? 1024 : 2048, celular ? 1024 : 2048);
+  Object.assign(luz.shadow.camera, { left: -1.6, right: 1.6, top: 1.6, bottom: -1.6, near: 0.5, far: 12 });
+  luz.shadow.bias = -0.0005;
+  luz.shadow.normalBias = 0.01;
+  luz.shadow.radius = celular ? 3 : 5;
+  cena.add(luz, luz.target);
+  const recorte = new DirectionalLight(0xcfdcff, 1.6);
   cena.add(recorte);
+
+  // chão que só mostra sombra, sombra de contato e poça de luz
+  const chao = new Mesh(new PlaneGeometry(12, 12), new ShadowMaterial({ opacity: 0.7 }));
+  chao.rotation.x = -Math.PI / 2;
+  chao.receiveShadow = true;
+  const contato = new Mesh(new PlaneGeometry(1.3, 1.9), new MeshBasicMaterial({
+    map: manchaSuave(), transparent: true, depthWrite: false, color: 0x000000, opacity: 0.8,
+  }));
+  contato.rotation.x = -Math.PI / 2;
+  const poca = new Mesh(new PlaneGeometry(4.5, 4.5), new MeshBasicMaterial({
+    map: manchaSuave(), transparent: true, depthWrite: false, color: 0x8a9099, opacity: 0.18,
+  }));
+  poca.rotation.x = -Math.PI / 2;
+  cena.add(chao, contato, poca);
+  const luzA = { chave: new Vector3(), cor: new Color() };
+  const meta = { chave: new Vector3(), cor: new Color() };
+  let sombraAntes = "";
   const camera = new PerspectiveCamera(32, 1, 0.05, 30);
   const alvo = new Vector3(0, 0.36, 0);
 
@@ -94,6 +130,11 @@ function iniciar() {
   const pronto = (gltf) => {
     raiz = gltf.scene;
     cena.add(raiz);
+    raiz.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    const base = new Box3().setFromObject(raiz).min.y;
+    chao.position.y = base + 0.001;
+    contato.position.y = base + 0.003;
+    poca.position.y = base + 0.002;
     for (const nome in PECAS) {
       const o = raiz.getObjectByName(nome);
       if (o) grupos[nome] = { obj: o, base: o.position.clone() };
@@ -140,6 +181,29 @@ function iniciar() {
     const altura = 0.9 + Math.sin(p * Math.PI) * 0.5;
     camera.position.set(Math.sin(angulo) * dist, alvo.y + altura, Math.cos(angulo) * dist);
     camera.lookAt(alvo);
+
+    // luz: mistura as duas etapas em volta da rolagem atual
+    const pos = Math.min(LUZES.length - 1, Math.max(0, p * LUZES.length - 0.5));
+    const i0 = Math.floor(pos), i1 = Math.min(LUZES.length - 1, i0 + 1), t = suave(pos - i0);
+    const a = LUZES[i0], b = LUZES[i1];
+    const mix = (x, y) => x + (y - x) * t;
+    meta.chave.set(...a.chave).normalize().lerp(new Vector3(...b.chave).normalize(), t).normalize();
+    meta.cor.set(a.cor).lerp(new Color(b.cor), t);
+    luzA.chave.copy(meta.chave);
+    luzA.cor.copy(meta.cor);
+    luz.position.copy(luzA.chave).multiplyScalar(5).add(alvo);
+    luz.target.position.copy(alvo);
+    luz.intensity = mix(a.forca, b.forca);
+    luz.color.copy(luzA.cor);
+    // contraluz sempre atrás do motor em relação à câmera
+    recorte.position.set(-camera.position.x, 2.5, -camera.position.z);
+    recorte.intensity = mix(a.contra, b.contra);
+    renderer.toneMappingExposure = mix(a.expo, b.expo);
+    // os softboxes refletidos no cromo giram ao contrário da câmera
+    cena.environmentRotation.y = -angulo * 0.6;
+    // sombra das peças se afastando, sem recalcular quando nada mudou
+    const sombraAgora = p.toFixed(4);
+    if (sombraAgora !== sombraAntes) { renderer.shadowMap.needsUpdate = true; sombraAntes = sombraAgora; }
     renderer.render(cena, camera);
     if (Math.abs(pMeta - pAtual) > 1e-4) pedir();
   }
