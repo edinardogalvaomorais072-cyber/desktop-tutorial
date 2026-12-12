@@ -20,6 +20,8 @@ function desenhar() {
   ponteiro.style.setProperty("--giro", `${-135 + (rpm / MAX) * 270}deg`);
   saida.textContent = formato.format(Math.round(rpm / 50) * 50);
   painel.classList.toggle("no-limite", rpm >= LIMITE);
+  // o carro 3D acende as lanternas conforme o giro
+  window.dispatchEvent(new CustomEvent("rpm", { detail: (rpm - MIN) / (MAX - MIN) }));
 }
 
 function passo(agora) {

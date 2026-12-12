@@ -391,3 +391,12 @@ a { color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .etapa, .palco-3d { transition: none; }
 }
+
+/* Vinheta suave nas bordas do palco do carro, como numa lente de cinema */
+.palco-3d::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 55%, rgb(10 11 12 / .45) 100%);
+  pointer-events: none;
+}

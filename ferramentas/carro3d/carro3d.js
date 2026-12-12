@@ -4,10 +4,11 @@
 // portas e capô e ligam o giro de 360°.
 import {
   WebGLRenderer, Scene, PerspectiveCamera, AnimationMixer, PMREMGenerator, DirectionalLight,
-  ACESFilmicToneMapping, SRGBColorSpace, Clock, Vector3,
+  ACESFilmicToneMapping, SRGBColorSpace, Clock, Vector3, Color, Box3, Mesh, PlaneGeometry,
+  ShadowMaterial, MeshBasicMaterial, CanvasTexture, PCFSoftShadowMap, BoxGeometry, SphereGeometry,
+  BackSide, PointLight, MathUtils,
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 
 const lugar = document.getElementById("carro-3d");      // espaço do carro no topo (tem a foto de espera)
@@ -19,6 +20,18 @@ const ERRO = "Não foi possível abrir o modelo 3D neste navegador. A foto do ca
 // Paradas da câmera, uma por seção (data-cena no HTML).
 // dir: de onde a câmera olha (x = lado esquerdo do carro, y = altura, z = frente)
 // lado: onde o carro aparece na tela no computador (-1 esquerda, 0 centro, 1 direita)
+// Luz de cada cena (para ser cinematográfica, cada parada tem o seu clima):
+// chave: de onde vem a luz principal, que faz a sombra (em volta do carro)
+// forca/cor: intensidade e cor da luz principal; contra: luz de recorte atrás
+// estudio: giro dos softboxes refletidos na pintura (radianos)
+// expo: exposição; leds: brilho de faróis e lanternas
+const LUZES = {
+  topo:      { chave: [-0.5, 1, 0.55], forca: 3.2, cor: 0xfff4e6, contra: 1.8, estudio: 0.0, expo: 1.1,  leds: 1.2 },
+  motor:     { chave: [1, 0.55, 0.25], forca: 3.0, cor: 0xffd9b0, contra: 3.0, estudio: 1.9, expo: 0.95, leds: 3.0 },
+  pista:     { chave: [0.6, 0.5, -0.8], forca: 3.4, cor: 0xffe2c2, contra: 2.2, estudio: 3.6, expo: 1.0,  leds: 2.2 },
+  testdrive: { chave: [0.2, 1, 0.3],  forca: 3.0, cor: 0xffffff, contra: 1.4, estudio: 5.0, expo: 1.15, leds: 1.0 },
+};
+
 const CENAS = {
   topo:      { dir: [-0.66, 0.18, 0.73], dist: 10, alvo: [0, 1.05, 0],    lado: 0,  portas: 0, capo: 0 },
   motor:     { dir: [0.62, 0.16, -0.77], dist: 8.6, alvo: [0, 0.6, -0.4],  lado: 1,  portas: 0, capo: 0 },
@@ -50,19 +63,60 @@ function iniciar() {
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.92;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFSoftShadowMap;
   palco.appendChild(renderer.domElement);
+  const celular = window.matchMedia("(max-width: 859px), (pointer: coarse)").matches;
 
   const cena = new Scene();
-  cena.environment = new PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-  const luz = new DirectionalLight(0xffffff, 1.6);
-  luz.position.set(-4, 6, 3);
-  cena.add(luz);
-  const recorte = new DirectionalLight(0xdfe6ff, 1.2);
-  recorte.position.set(5, 3, -6);
-  cena.add(recorte);
+  cena.environment = new PMREMGenerator(renderer).fromScene(montarEstudio(), 0.02).texture;
+  cena.environmentIntensity = 1.5;
+
+  // Luz principal: é ela que desenha a sombra no chão.
+  const luz = new DirectionalLight(0xfff4e6, 2.4);
+  luz.castShadow = true;
+  luz.shadow.mapSize.set(celular ? 1024 : 2048, celular ? 1024 : 2048);
+  Object.assign(luz.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 0.5, far: 30 });
+  luz.shadow.bias = -0.0004;
+  luz.shadow.normalBias = 0.03;
+  luz.shadow.radius = celular ? 3 : 5;
+  cena.add(luz, luz.target);
+  // Contraluz fria atrás do carro, do lado oposto à câmera: recorta a silhueta.
+  const recorte = new DirectionalLight(0xcfdcff, 1.4);
+  cena.add(recorte, recorte.target);
+  // Luz quente dentro da cabine, que aparece quando as portas abrem.
+  const cabine = new PointLight(0xffc58a, 0, 2.2, 2);
+  cabine.position.set(0, 0.9, 0.1);
+
+  // Chão invisível que só mostra a sombra, mais uma sombra de contato bem
+  // escura e difusa logo embaixo do carro.
+  const chao = new Mesh(new PlaneGeometry(40, 40), new ShadowMaterial({ opacity: 0.7 }));
+  chao.rotation.x = -Math.PI / 2;
+  chao.receiveShadow = true;
+  cena.add(chao);
+  const contato = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({
+    map: manchaSuave(), transparent: true, depthWrite: false, color: 0x000000, opacity: 0.85,
+  }));
+  contato.rotation.x = -Math.PI / 2;
+  contato.renderOrder = -1;
+  // Poça de luz no chão: um pouco mais clara que o fundo, para a sombra aparecer.
+  const poca = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({
+    map: manchaSuave(), transparent: true, depthWrite: false, color: 0x8a9099, opacity: 0.16,
+  }));
+  poca.rotation.x = -Math.PI / 2;
+  poca.renderOrder = -2;
+  cena.add(poca);
+  // A sombra só é refeita quando algo muda nela (giro, portas, luz), não a cada quadro.
+  renderer.shadowMap.autoUpdate = false;
+  let sombraAntes = "";
   const camera = new PerspectiveCamera(30, 1, 0.1, 60);
 
   // Estado atual (suavizado) e estado pedido pela rolagem e pelos botões.
+  const luzPedida = { chave: new Vector3(), forca: 0, cor: new Color(), contra: 0, estudio: 0, expo: 1, leds: 1 };
+  const luzAtual = { chave: new Vector3(...LUZES.topo.chave).normalize(), forca: LUZES.topo.forca, cor: new Color(LUZES.topo.cor),
+    contra: LUZES.topo.contra, estudio: 0, expo: LUZES.topo.expo, leds: LUZES.topo.leds };
+  let giroMotor = 0; // 0 a 1, vem do pedal do conta-giros
+  const emissivos = [];
   const atual = { dir: new Vector3(...CENAS.topo.dir).normalize(), dist: CENAS.topo.dist, alvo: new Vector3(...CENAS.topo.alvo), lado: 0, giro: 0 };
   const pedido = { dir: new Vector3(), dist: 0, alvo: new Vector3(), lado: 0, portas: 0, capo: 0 };
   const botoes = { Porta_Esquerda_Abrir: 0, Porta_Direita_Abrir: 0, Capo_Abrir: 0, girando: false };
@@ -107,6 +161,15 @@ function iniciar() {
     pedido.lado = estreito ? 0 : mix(a.lado, b.lado);
     pedido.portas = mix(a.portas, b.portas);
     pedido.capo = mix(a.capo, b.capo);
+    const la = LUZES[secoes[i].dataset.cena];
+    const lb = LUZES[secoes[Math.min(i + 1, secoes.length - 1)].dataset.cena];
+    luzPedida.chave.set(...la.chave).normalize().lerp(new Vector3(...lb.chave).normalize(), t).normalize();
+    luzPedida.forca = mix(la.forca, lb.forca);
+    luzPedida.cor.set(la.cor).lerp(new Color(lb.cor), t);
+    luzPedida.contra = mix(la.contra, lb.contra);
+    luzPedida.estudio = mix(la.estudio, lb.estudio);
+    luzPedida.expo = mix(la.expo, lb.expo);
+    luzPedida.leds = mix(la.leds, lb.leds);
     // na seção de engenharia o carro some para dar lugar ao motor
     if (engenharia) {
       const r = engenharia.getBoundingClientRect();
@@ -123,6 +186,23 @@ function iniciar() {
   const pronto = (gltf) => {
     raiz = gltf.scene;
     cena.add(raiz);
+    raiz.traverse((o) => {
+      if (!o.isMesh) return;
+      const nome = o.material?.name || "";
+      // vidro deixa a luz entrar na cabine; o resto faz e recebe sombra
+      o.castShadow = !/Vidro|Lente/.test(nome);
+      o.receiveShadow = true;
+      if (/LED_Branco|Lanterna/.test(nome) && !emissivos.includes(o.material)) emissivos.push(o.material);
+    });
+    // chão na altura dos pneus, sombra de contato do tamanho do carro
+    const caixa = new Box3().setFromObject(raiz);
+    chao.position.y = caixa.min.y + 0.002;
+    poca.position.y = caixa.min.y + 0.001;
+    poca.scale.set(9, 7, 1);
+    contato.position.y = caixa.min.y + 0.004;
+    contato.scale.set((caixa.max.x - caixa.min.x) * 1.25, (caixa.max.z - caixa.min.z) * 1.12, 1);
+    raiz.add(contato); // gira junto com o carro
+    raiz.add(cabine);
     mixer = new AnimationMixer(raiz);
     for (const clipe of gltf.animations) {
       if (clipe.name === "Giro_360") continue; // o giro é feito aqui, somado à rolagem
@@ -169,6 +249,28 @@ function iniciar() {
     if (botoes.girando) { atual.giro += dt * 0.6; mexendo = true; }
     if (raiz) raiz.rotation.y = atual.giro;
 
+    // Luz: tudo desliza junto com a câmera, sem saltos.
+    luzAtual.chave.lerp(luzPedida.chave, k).normalize();
+    luzAtual.cor.lerp(luzPedida.cor, k);
+    for (const c of ["forca", "contra", "estudio", "expo", "leds"]) {
+      luzAtual[c] = chegar(luzAtual[c], luzPedida[c], k);
+      if (Math.abs(luzAtual[c] - luzPedida[c]) > 1e-3) mexendo = true;
+    }
+    luz.position.copy(luzAtual.chave).multiplyScalar(12);
+    luz.intensity = luzAtual.forca;
+    luz.color.copy(luzAtual.cor);
+    // contraluz sempre atrás do carro em relação à câmera, um pouco acima
+    recorte.position.set(-atual.dir.x * 10, 4, -atual.dir.z * 10);
+    recorte.intensity = luzAtual.contra;
+    // os softboxes refletidos andam com a cena e com o giro do carro
+    cena.environmentRotation.y = luzAtual.estudio - atual.giro * 0.5;
+    renderer.toneMappingExposure = luzAtual.expo;
+    // faróis e lanternas: mais fortes nas cenas escuras e quando o motor sobe de giro
+    for (const m of emissivos) {
+      m.emissiveIntensity = luzAtual.leds * (/Lanterna/.test(m.name) ? 1 + giroMotor * 3 : 1);
+    }
+    cabine.intensity = Math.max(aberturas.Porta_Esquerda_Abrir || 0, aberturas.Porta_Direita_Abrir || 0) * 1.6;
+
     if (mixer) {
       const kp = calmo.matches ? 1 : 1 - Math.exp(-dt * 4);
       for (const nome in acoes) {
@@ -191,11 +293,15 @@ function iniciar() {
     } else {
       camera.clearViewOffset();
     }
+    const sombraAgora = [atual.giro, luzAtual.chave.x, luzAtual.chave.y, luzAtual.chave.z,
+      ...Object.values(aberturas)].map((v) => v.toFixed(3)).join();
+    if (sombraAgora !== sombraAntes) { renderer.shadowMap.needsUpdate = true; sombraAntes = sombraAgora; }
     renderer.render(cena, camera);
     if (mexendo) pedirQuadro();
   }
 
   window.addEventListener("scroll", () => { lerRolagem(); pedirQuadro(); }, { passive: true });
+  window.addEventListener("rpm", (e) => { giroMotor = e.detail; pedirQuadro(); });
   window.addEventListener("resize", enquadrar);
   calmo.addEventListener?.("change", pedirQuadro);
   enquadrar();
@@ -216,4 +322,38 @@ function iniciar() {
       });
     });
   }
+}
+
+// Estúdio fotográfico escuro com softboxes. Ele não aparece na tela: serve só
+// para os reflexos na pintura, nos vidros e nas rodas.
+function montarEstudio() {
+  const estudio = new Scene();
+  const sala = new Mesh(new SphereGeometry(20, 32, 16), new MeshBasicMaterial({ color: 0x1b1d20, side: BackSide }));
+  estudio.add(sala);
+  const painel = (w, h, cor, forca, x, y, z, olhar = [0, 0, 0]) => {
+    const m = new Mesh(new BoxGeometry(w, h, 0.05), new MeshBasicMaterial({ color: new Color(cor).multiplyScalar(forca) }));
+    m.position.set(x, y, z);
+    m.lookAt(...olhar);
+    estudio.add(m);
+  };
+  painel(10, 4, 0xffffff, 5, 0, 9, 0, [0, 0, 0]);          // teto: brilho longo no capô e no teto
+  painel(1.6, 7, 0xfff1de, 6, -8, 3, 3);                   // faixa vertical quente
+  painel(1.6, 7, 0xdfe8ff, 5, 8, 3, -2);                   // faixa vertical fria
+  painel(9, 0.8, 0xffffff, 4, 0, 1.2, -9);                 // faixa baixa: linha na lateral
+  painel(4, 2, 0xffd2a0, 1.2, 3, 0.6, 8);                    // rebatedor quente baixo
+  return estudio;
+}
+
+// Mancha radial suave para a sombra de contato.
+function manchaSuave() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const g = c.getContext("2d");
+  const r = g.createRadialGradient(64, 64, 6, 64, 64, 64);
+  r.addColorStop(0, "rgba(255,255,255,1)");
+  r.addColorStop(0.55, "rgba(255,255,255,.55)");
+  r.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = r;
+  g.fillRect(0, 0, 128, 128);
+  return new CanvasTexture(c);
 }
