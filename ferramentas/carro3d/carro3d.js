@@ -11,6 +11,7 @@ import {
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { montarEstudio, manchaSuave } from "./luz.js";
+import { criarReflexo } from "./reflexo.js";
 
 const lugar = document.getElementById("carro-3d");      // espaço do carro no topo (tem a foto de espera)
 const aviso = document.getElementById("carro-estado");
@@ -27,7 +28,7 @@ const ERRO = "Não foi possível abrir o modelo 3D neste navegador. A foto do ca
 // estudio: giro dos softboxes refletidos na pintura (radianos)
 // expo: exposição; leds: brilho de faróis e lanternas
 const LUZES = {
-  topo:      { chave: [-0.5, 1, 0.55], forca: 3.2, cor: 0xfff4e6, contra: 1.8, estudio: 0.0, expo: 1.1,  leds: 1.0 },
+  topo:      { chave: [0.55, 1, 0.15], forca: 3.2, cor: 0xfff4e6, contra: 1.8, estudio: 0.0, expo: 1.1,  leds: 1.0 },
   motor:     { chave: [1, 0.55, 0.25], forca: 3.0, cor: 0xffd9b0, contra: 3.0, estudio: 1.9, expo: 0.95, leds: 1.25 },
   pista:     { chave: [0.6, 0.5, -0.8], forca: 3.4, cor: 0xffe2c2, contra: 2.2, estudio: 3.6, expo: 1.0,  leds: 1.15 },
   testdrive: { chave: [0.2, 1, 0.3],  forca: 3.0, cor: 0xffffff, contra: 1.4, estudio: 5.0, expo: 1.15, leds: 0.9 },
@@ -59,6 +60,12 @@ function iniciar() {
   palco.className = "palco-3d";
   palco.setAttribute("aria-hidden", "true");
   document.body.prepend(palco);
+  // Estúdio: parede em degradê e chão fosco, desenhados em CSS atrás do letreiro.
+  // O carro3d.js só informa onde fica o horizonte e onde bate a luz.
+  const estudio = document.createElement("div");
+  estudio.className = "estudio";
+  estudio.setAttribute("aria-hidden", "true");
+  document.body.prepend(estudio);
 
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.outputColorSpace = SRGBColorSpace;
@@ -91,26 +98,36 @@ function iniciar() {
 
   // Chão invisível que só mostra a sombra, mais uma sombra de contato bem
   // escura e difusa logo embaixo do carro.
-  const chao = new Mesh(new PlaneGeometry(40, 40), new ShadowMaterial({ opacity: 0.7 }));
+  const chao = new Mesh(new PlaneGeometry(40, 40), new ShadowMaterial({ opacity: 0.72, depthWrite: false }));
   chao.rotation.x = -Math.PI / 2;
   chao.receiveShadow = true;
+  chao.renderOrder = -2;
   cena.add(chao);
   const contato = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({
     map: manchaSuave(), transparent: true, depthWrite: false, color: 0x000000, opacity: 0.85,
   }));
   contato.rotation.x = -Math.PI / 2;
   contato.renderOrder = -1;
+  contato.layers.set(1);
   // Poça de luz no chão: um pouco mais clara que o fundo, para a sombra aparecer.
   const poca = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({
-    map: manchaSuave(), transparent: true, depthWrite: false, color: 0x8a9099, opacity: 0.16,
+    map: manchaSuave(), transparent: true, depthWrite: false, color: 0x8a9099, opacity: 0.1,
   }));
   poca.rotation.x = -Math.PI / 2;
-  poca.renderOrder = -2;
+  poca.renderOrder = -3;
   cena.add(poca);
+  // Reflexo difuso do carro no chão de epóxi (desenhado por cima da sombra)
+  const reflexo = criarReflexo({ larguraMax: celular ? 512 : 1024 });
+  reflexo.chao.renderOrder = -0.5;
+  cena.add(reflexo.chao);
+  // O que fica só no chão (sombra, poça, facho, halos) mora na camada 1:
+  // a câmera principal vê tudo, a câmera do reflexo só vê o carro.
+  for (const o of [chao, poca]) o.layers.set(1);
   // A sombra só é refeita quando algo muda nela (giro, portas, luz), não a cada quadro.
   renderer.shadowMap.autoUpdate = false;
   let sombraAntes = "";
   const camera = new PerspectiveCamera(30, 1, 0.1, 60);
+  camera.layers.enable(1);
 
   // Estado atual (suavizado) e estado pedido pela rolagem e pelos botões.
   const luzPedida = { chave: new Vector3(), forca: 0, cor: new Color(), contra: 0, estudio: 0, expo: 1, leds: 1 };
@@ -139,6 +156,7 @@ function iniciar() {
       // o halo não é escondido pela própria lente; some sozinho quando a luz fica de costas
       s.scale.set(tam * largura, tam, 1);
       s.renderOrder = 2;
+      s.layers.set(1);
       raiz.add(s);
       halos.push({ sprite: s, forca, lado });
     };
@@ -159,6 +177,7 @@ function iniciar() {
       m.rotation.x = -Math.PI / 2;
       m.position.set(0, caixa.min.y + 0.005, z);
       m.renderOrder = -1;
+      m.layers.set(1);
       raiz.add(m);
     };
     chaoLuz(0xfff1dc, 2.4, 3.2, caixa.max.z + 1.3, 0.2);   // facho dos faróis
@@ -221,11 +240,11 @@ function iniciar() {
       const r = engenharia.getBoundingClientRect();
       const entra = Math.min(1, Math.max(0, (altura * 0.7 - r.top) / (altura * 0.4)));
       const sai = Math.min(1, Math.max(0, (r.bottom - altura * 0.3) / (altura * 0.4)));
-      palco.style.opacity = String(1 - Math.min(entra, sai));
+      palco.style.opacity = estudio.style.opacity = String(1 - Math.min(entra, sai));
     }
   }
 
-  let mixer = null, raiz = null;
+  let mixer = null, raiz = null, piso = 0;
   const acoes = {};
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
@@ -247,6 +266,8 @@ function iniciar() {
     const caixa = new Box3().setFromObject(raiz);
     chao.position.y = caixa.min.y + 0.002;
     poca.position.y = caixa.min.y + 0.001;
+    reflexo.chao.position.y = caixa.min.y + 0.003;
+    piso = caixa.min.y;
     poca.scale.set(9, 7, 1);
     contato.position.y = caixa.min.y + 0.004;
     contato.scale.set((caixa.max.x - caixa.min.x) * 1.25, (caixa.max.z - caixa.min.z) * 1.12, 1);
@@ -360,8 +381,30 @@ function iniciar() {
     const sombraAgora = [atual.giro, luzAtual.chave.x, luzAtual.chave.y, luzAtual.chave.z,
       ...Object.values(aberturas)].map((v) => v.toFixed(3)).join();
     if (sombraAgora !== sombraAntes) { renderer.shadowMap.needsUpdate = true; sombraAntes = sombraAgora; }
+    marcarHorizonte();
+    if (raiz) reflexo.desenhar(renderer, cena, camera);
     renderer.render(cena, camera);
     if (mexendo) pedirQuadro();
+  }
+
+  // Onde o chão encontra a parede do estúdio, na tela. O fundo do estúdio é
+  // redondo em volta do carro (raio RAIO): o ponto do chão bem atrás do carro,
+  // na direção do olhar, marca o horizonte. A luz da parede fica um pouco à
+  // direita do carro, como num softbox no alto à direita.
+  const RAIO = 10;
+  const pontoFundo = new Vector3();
+  let horizonteAntes = "";
+  function marcarHorizonte() {
+    camera.updateMatrixWorld();
+    const h = Math.hypot(atual.dir.x, atual.dir.z) || 1;
+    pontoFundo.set(-atual.dir.x / h * RAIO, piso, -atual.dir.z / h * RAIO).project(camera);
+    const y = ((1 - pontoFundo.y) / 2) * altura;
+    const x = ((pontoFundo.x + 1) / 2) * largura + largura * (estreito ? 0.12 : 0.1);
+    const agora = `${y.toFixed(0)}px ${x.toFixed(0)}px`;
+    if (agora === horizonteAntes) return;
+    horizonteAntes = agora;
+    estudio.style.setProperty("--horizonte", `${y.toFixed(0)}px`);
+    estudio.style.setProperty("--luz-x", `${x.toFixed(0)}px`);
   }
 
   window.addEventListener("scroll", () => { lerRolagem(); pedirQuadro(); }, { passive: true });

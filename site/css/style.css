@@ -441,6 +441,63 @@ a { color: inherit; }
   .etapa, .palco-3d { transition: none; }
 }
 
+/* Estúdio fotográfico atrás do carro ----------------------------------------
+   Parede em degradê que clareia no alto à direita, chão de epóxi fosco um pouco
+   mais claro e uma curva sem emenda entre os dois (fundo infinito). O carro3d.js
+   move o horizonte (--horizonte) e a luz (--luz-x) junto com a câmera. */
+.estudio {
+  --horizonte: 62vh;
+  --luz-x: 60vw;
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  /* parede: escura à esquerda e no alto, clareando onde bate o softbox, e um
+     pouco mais escura logo acima da curva do chão, como na foto de estúdio */
+  background:
+    radial-gradient(ellipse 44vw 52vh at var(--luz-x) calc(var(--horizonte) - 30vh), rgb(128 133 143 / .34), transparent 70%),
+    linear-gradient(to bottom,
+      #0d0e10 0,
+      #141518 calc(var(--horizonte) - 50vh),
+      #1d1f22 calc(var(--horizonte) - 12vh),
+      #191b1e var(--horizonte));
+  transition: opacity .25s linear;
+}
+/* chão de epóxi fosco: mais claro que a parede, com a luz caindo atrás do
+   carro e escurecendo perto de quem olha. A borda de cima é a curva do fundo
+   infinito: uma passagem curta e suave, sem linha. */
+.estudio::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--horizonte) - 1.6vh);
+  bottom: 0;
+  background:
+    radial-gradient(ellipse 50vw 24vh at var(--luz-x) 5vh, rgb(150 155 163 / .18), transparent 70%),
+    linear-gradient(to bottom, #2a2c30 0, #36383c 3.5vh, #323438 18vh, #282a2e 48vh, #1e2023 95vh);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 3.2vh);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 3.2vh);
+}
+/* grão fino de piso e parede pintada (também evita faixas no degradê escuro) */
+.estudio::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: .07;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.2 -.35'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+html:not(.tem-3d) .estudio { display: none; }
+/* o chão do estúdio é mais claro que a página: uma sombra larga e escura
+   atrás dos textos mantém a leitura sobre ele */
+.tem-3d .hero p, .tem-3d .motor p, .tem-3d .motor h2, .tem-3d .pista p, .tem-3d .pista h2, .tem-3d .pista h3,
+.tem-3d .test-drive p, .tem-3d .test-drive h2, .tem-3d .test-drive label {
+  text-shadow: 0 0 .9em rgb(16 17 19 / .85), 0 0 .3em rgb(16 17 19 / .6);
+}
+@media (prefers-reduced-motion: reduce) {
+  .estudio { transition: none; }
+}
+
 /* Vinheta suave nas bordas do palco do carro, como numa lente de cinema */
 .palco-3d::after {
   content: "";
