@@ -206,3 +206,56 @@ if (monte) {
   });
   document.getElementById("foto-fechar").addEventListener("click", () => dialogo.close());
 }
+
+// Tela cheia: o site inteiro ocupa a tela. Há um botão no topo e outro no
+// "Monte o seu"; o mesmo botão ou o Esc saem.
+const botoesTelaCheia = [...document.querySelectorAll("[data-tela-cheia]")];
+const paginaInteira = document.documentElement;
+const pedirTelaCheia = paginaInteira.requestFullscreen || paginaInteira.webkitRequestFullscreen;
+const emTelaCheia = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+if (botoesTelaCheia.length && pedirTelaCheia && (document.fullscreenEnabled || document.webkitFullscreenEnabled)) {
+  const marcar = () => {
+    const ligada = emTelaCheia();
+    for (const b of botoesTelaCheia) {
+      b.hidden = false;
+      b.setAttribute("aria-pressed", String(ligada));
+      b.title = ligada ? "Sair da tela cheia" : "Tela cheia";
+    }
+  };
+  // Alguns navegadores voltam ao topo da página ao entrar ou sair da tela
+  // cheia. Guardamos onde a pessoa estava (em proporção, porque as seções
+  // mudam de altura com a tela) e voltamos para lá.
+  let lugar = null;
+  let mudando = null; // logo depois de entrar ou sair, a rolagem é do navegador, não da pessoa
+  const segurar = () => { clearTimeout(mudando); mudando = setTimeout(() => { mudando = null; }, 700); };
+  const guardar = () => {
+    const total = paginaInteira.scrollHeight - innerHeight;
+    lugar = total > 0 ? scrollY / total : 0;
+  };
+  const voltar = () => {
+    if (lugar === null) return;
+    const ir = () => scrollTo({ top: lugar * (paginaInteira.scrollHeight - innerHeight), behavior: "instant" });
+    ir();
+    setTimeout(ir, 150); // de novo, caso a tela ainda esteja mudando de tamanho
+  };
+  for (const b of botoesTelaCheia) {
+    b.addEventListener("click", () => {
+      guardar();
+      segurar();
+      if (emTelaCheia()) {
+        (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      } else {
+        const pedido = pedirTelaCheia.call(paginaInteira);
+        if (pedido && pedido.catch) pedido.catch(() => {});
+      }
+    });
+  }
+  ["fullscreenchange", "webkitfullscreenchange"].forEach((ev) => document.addEventListener(ev, () => {
+    segurar();
+    marcar();
+    voltar();
+  }));
+  // o Esc sai da tela cheia sem passar pelo botão: guarda o lugar a cada rolagem
+  addEventListener("scroll", () => { if (emTelaCheia() && !mudando) guardar(); }, { passive: true });
+  marcar();
+}

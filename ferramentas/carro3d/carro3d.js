@@ -61,8 +61,8 @@ const CENAS = {
   // Monte o seu: o carro gira devagar; ao escolher uma cor, ele para e a
   // câmera vai à lateral (pintura) ou até a roda dianteira (rodas e pinças).
   // cel: no celular, quanto a câmera se afasta (o padrão é 1,8)
-  monte:        { dir: [-0.72, 0.2, 0.66],  dist: 10.5, alvo: [0, 0.6, 0],        lado: -1, portas: 0, capo: 0, subir: 0.31, cel: 1.6 },
-  monte_pintura:{ dir: [-0.93, 0.15, 0.34], dist: 9.4,  alvo: [0, 0.6, 0.05],     lado: -1, portas: 0, capo: 0, subir: 0.31, cel: 1.75 },
+  monte:        { dir: [-0.72, 0.2, 0.66],  dist: 10.5, alvo: [0, 0.6, 0],        lado: -1, portas: 0, capo: 0, subir: 0.33, cel: 1.6 },
+  monte_pintura:{ dir: [-0.93, 0.15, 0.34], dist: 9.4,  alvo: [0, 0.6, 0.05],     lado: -1, portas: 0, capo: 0, subir: 0.33, cel: 1.75 },
   monte_rodas:  { dir: [-0.88, 0.12, 0.46], dist: 3.7,  alvo: [-0.8, 0.36, 1.2],  lado: -1, portas: 0, capo: 0, subir: 0.33, cel: 1.6 },
   monte_pincas: { dir: [-0.98, 0.06, 0.18], dist: 2.9,  alvo: [-0.8, 0.36, 1.16], lado: -1, portas: 0, capo: 0, subir: 0.33, cel: 1.6 },
 };

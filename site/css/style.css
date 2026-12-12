@@ -103,6 +103,26 @@ a { color: inherit; }
 .topo nav { display: flex; align-items: center; gap: 1.75rem; }
 .topo nav a:not(.botao) { text-decoration: none; color: var(--cinza); font-weight: 500; }
 .topo nav a:not(.botao):hover { color: var(--giz); }
+/* botão de tela cheia: só o ícone, ao lado do test drive */
+.tela-cheia {
+  display: inline-grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  padding: 0;
+  border: 1px solid rgb(231 230 225 / .3);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--giz);
+  cursor: pointer;
+}
+.tela-cheia[hidden] { display: none; }
+.tela-cheia:hover { background: var(--grafite); border-color: var(--cinza); }
+.tela-cheia:focus-visible { outline: 2px solid var(--giz); outline-offset: 3px; }
+.tela-cheia svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tela-cheia__fechar { display: none; }
+.tela-cheia[aria-pressed="true"] .tela-cheia__abrir { display: none; }
+.tela-cheia[aria-pressed="true"] .tela-cheia__fechar { display: inline; }
 
 /* Hero: letreiro GT3 RS em contorno atrás do carro --------------------------------- */
 .hero {
@@ -450,6 +470,8 @@ a { color: inherit; }
   border-top: 2px solid var(--giz);
 }
 .monte__resumo p { color: var(--giz); font-family: var(--titulo); font-weight: 600; font-size: 1.05rem; max-width: 22ch; }
+.monte__acoes { display: flex; flex-wrap: wrap; gap: .5rem; }
+.monte__acoes [hidden] { display: none; }
 .monte__sem3d { margin-top: 1rem; color: var(--cinza); }
 .tem-3d .monte__sem3d { display: none; }
 html:not(.tem-3d) .monte__grupo, html:not(.tem-3d) .monte__resumo { display: none; }
@@ -476,14 +498,15 @@ html:not(.tem-3d) .monte__grupo, html:not(.tem-3d) .monte__resumo { display: non
   .monte__palco { align-items: end; padding: 4rem var(--margem) 1rem; }
   .tem-3d .monte__painel { max-width: none; background: rgb(26 28 30 / .9); border-radius: 6px; padding: 1rem 1.1rem; }
   .monte h2 { font-size: 1.45rem; }
-  .monte__grupo { margin-top: .8rem; }
+  .monte__grupo { margin-top: .6rem; }
   .monte__grupo legend { font-size: .95rem; }
   .cores { margin-top: .45rem; gap: .3rem .05rem; }
   .cor { width: 3.1rem; gap: .25rem; }
   .cor__amostra { width: 1.9rem; height: 1.9rem; }
   .cor__nome { font-size: .72rem; }
-  .monte__resumo { margin-top: .9rem; padding-top: .8rem; }
+  .monte__resumo { margin-top: .7rem; padding-top: .6rem; gap: .5rem .75rem; }
   .monte__resumo p { font-size: .95rem; }
+  .monte__acoes .botao--chip { padding: .5rem .85rem; font-size: .85rem; }
   .monte__marcos { --marco: 50vh; }
 }
 

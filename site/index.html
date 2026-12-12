@@ -38,6 +38,10 @@
       <a href="#pecas">Detalhes</a>
       <a href="#monte">Monte o seu</a>
       <a class="botao botao--pequeno" href="#test-drive">Agendar test drive</a>
+      <!-- aparece só onde o navegador deixa usar tela cheia (o iPhone não deixa) -->
+      <button class="tela-cheia" id="tela-cheia" data-tela-cheia type="button" aria-label="Tela cheia" aria-pressed="false" title="Tela cheia" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="tela-cheia__abrir" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="tela-cheia__fechar" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg>
+      </button>
     </nav>
   </header>
 
@@ -257,7 +261,10 @@
           </fieldset>
           <div class="monte__resumo">
             <p id="monte-resumo" aria-live="polite">Grafite, rodas pretas e pinças vermelhas.</p>
-            <button class="botao botao--chip" type="button" id="monte-foto">Salvar foto</button>
+            <div class="monte__acoes">
+              <button class="botao botao--chip" type="button" data-tela-cheia aria-pressed="false" hidden>Tela cheia</button>
+              <button class="botao botao--chip" type="button" id="monte-foto">Salvar foto</button>
+            </div>
           </div>
         </form>
       </div>
