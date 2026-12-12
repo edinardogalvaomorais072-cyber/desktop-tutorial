@@ -2,6 +2,8 @@
 
 `carro3d.js` (carro do topo) e `motor3d.js` (motor da seção de engenharia) são o código 3D da landing. `luz.js` tem as peças de luz dos dois, `reflexo.js` desenha o reflexo difuso do carro no chão do estúdio, e `configurador.js` troca as cores da pintura, das rodas e das pinças (seção "Monte o seu") e monta a foto da configuração. `entrada.js` junta tudo, e o código é empacotado com o three.js em `site/js/carro3d.min.js`:
 
+A abertura de cinema (tela preta, faróis acendendo, carro surgindo na luz) fica no começo do `carro3d.js` (`abertura`, `ABRE` com os tempos) e no `desenhar()`, que multiplica as luzes durante a sequência. A cortina preta é a `.abertura` no `site/index.html`; se o código 3D não rodar, ela some sozinha pelo CSS.
+
 As linhas de vento azuis da parada "Aerodinâmica ativa" ficam em `vento.js`. Os caminhos das linhas estão em `vento-linhas.js`, gerado pelo `vento_linhas.py` no Blender (não é simulação: cada linha contorna a forma do carro com raios lançados contra a malha). Para gerar de novo, depois de mudar o modelo:
 
 ```sh

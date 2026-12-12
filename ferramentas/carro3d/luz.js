@@ -24,6 +24,23 @@ export function montarEstudio() {
 }
 
 // Mancha radial suave para a sombra de contato.
+// Brilho concentrado, que cai rápido do centro para fora (sem borda de disco):
+// para o farol "estourando" na lente e o risco anamórfico da abertura.
+export function brilhoFino() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const g = c.getContext("2d");
+  const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  r.addColorStop(0, "rgba(255,255,255,1)");
+  r.addColorStop(0.07, "rgba(255,255,255,.75)");
+  r.addColorStop(0.22, "rgba(255,255,255,.22)");
+  r.addColorStop(0.5, "rgba(255,255,255,.05)");
+  r.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = r;
+  g.fillRect(0, 0, 128, 128);
+  return new CanvasTexture(c);
+}
+
 export function manchaSuave() {
   const c = document.createElement("canvas");
   c.width = c.height = 128;

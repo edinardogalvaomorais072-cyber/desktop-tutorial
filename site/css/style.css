@@ -600,6 +600,54 @@ html:not(.tem-3d) .monte__grupo, html:not(.tem-3d) .monte__resumo { display: non
 .creditos[open] { flex-basis: 100%; }
 .creditos__texto { display: grid; gap: .5rem; margin-top: .75rem; max-width: 70ch; }
 
+/* Abertura de cinema ------------------------------------------------------
+   Tela preta enquanto o carro carrega. O carro3d.js assume (--viva), acende
+   os faróis e as luzes e clareia a cortina. Se o código 3D não rodar, ela
+   some sozinha depois de 10 s. */
+.abertura {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: #000;
+  animation: abertura-sai .6s ease 10s forwards;
+}
+.abertura--viva { animation: none; }
+.abertura--clara { opacity: 0; pointer-events: none; transition: opacity 1.3s ease; }
+.abertura--sai { opacity: 0; pointer-events: none; transition: opacity .45s ease; }
+@keyframes abertura-sai { to { opacity: 0; visibility: hidden; } }
+/* enquanto carrega: um fio de luz correndo numa linha fina */
+.abertura__carga {
+  position: absolute;
+  left: 50%;
+  bottom: 22%;
+  width: 9rem;
+  height: 1px;
+  margin-left: -4.5rem;
+  overflow: hidden;
+  background: rgb(231 230 225 / .1);
+  transition: opacity .4s ease;
+}
+.abertura__carga::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 35%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / .75), transparent);
+  animation: abertura-carga 1.4s ease-in-out infinite;
+}
+@keyframes abertura-carga { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
+.abertura--carregou .abertura__carga { opacity: 0; }
+/* durante a abertura o carro fica por cima da cortina e o resto da página espera */
+.abrindo .palco-3d { z-index: 21; }
+.abrindo .aviso, .abrindo .topo, .abrindo .hero__letreiro,
+.abrindo .carro-3d__painel, .abrindo .hero__texto { opacity: 0; animation: none; }
+.abriu .aviso, .abriu .topo { animation: abertura-texto 1s ease both; }
+.abriu .hero__letreiro { animation: abertura-texto 1.6s ease .15s both; }
+.abriu .hero__texto { animation: abertura-texto 1s ease .3s both; }
+.abriu .carro-3d__painel { animation: abertura-texto 1s ease .45s both; }
+@keyframes abertura-texto { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .abertura { display: none; } }
+
 /* Carro fixo ao fundo: entra quando o modelo 3D carrega (html.tem-3d) ----- */
 .palco-3d { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
 .palco-3d canvas { display: block; width: 100%; height: 100%; }

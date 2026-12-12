@@ -10,7 +10,7 @@ import {
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
-import { montarEstudio, manchaSuave } from "./luz.js";
+import { montarEstudio, manchaSuave, brilhoFino } from "./luz.js";
 import { criarReflexo } from "./reflexo.js";
 import { prepararCores, comporFoto } from "./configurador.js";
 import { criarVento } from "./vento.js";
@@ -20,6 +20,53 @@ const aviso = document.getElementById("carro-estado");
 const controles = document.querySelectorAll("[data-animacao]");
 const calmo = window.matchMedia("(prefers-reduced-motion: reduce)");
 const ERRO = "Não foi possível abrir o modelo 3D neste navegador. A foto do carro continua aqui.";
+
+// Abertura de cinema: a página começa preta (.abertura no HTML), os faróis
+// acendem primeiro, depois a luz de recorte desenha a silhueta e o estúdio
+// acende com a câmera chegando ao carro. Só então o texto aparece.
+// Clique, toque, tecla ou rolagem aceleram até o fim. Se o carro demorar
+// a carregar, a abertura é cancelada e a página aparece como sempre.
+const html = document.documentElement;
+const cortina = document.querySelector(".abertura");
+const abertura = { ativa: false, t: -1, vel: 1, clara: 0, dur: 1300, ui: false };
+const ABRE = { farois: 0.8, facho: [1.2, 2.4], contra: [2.0, 3.6], luz: [2.6, 4.6], clarear: 2.9, texto: 4.3, fim: 5.2 };
+function soltarCortina(rapido) {
+  abertura.ativa = false;
+  html.classList.remove("abrindo");
+  if (!cortina) return;
+  cortina.classList.add(rapido ? "abertura--sai" : "abertura--clara");
+  setTimeout(() => cortina.remove(), 1500);
+}
+if (cortina) {
+  // a cortina some sozinha pelo CSS se este código não rodar a tempo
+  // (se a cortina já começou a sumir pelo CSS, é tarde para a abertura)
+  if (calmo.matches || location.hash || window.scrollY > 40 || parseFloat(getComputedStyle(cortina).opacity) < 0.99) {
+    soltarCortina(true);
+  } else {
+    cortina.classList.add("abertura--viva");
+    html.classList.add("abrindo");
+    abertura.ativa = true;
+    // carro demorando: desiste da abertura e mostra a página
+    setTimeout(() => { if (abertura.ativa && abertura.t < 0) soltarCortina(true); }, 12000);
+    const pular = () => {
+      if (!abertura.ativa) return;
+      if (abertura.t < 0) { soltarCortina(true); return; }
+      abertura.vel = 6;
+      if (!abertura.clara) { abertura.clara = performance.now(); abertura.dur = 450; cortina.classList.add("abertura--sai"); }
+    };
+    for (const ev of ["pointerdown", "keydown", "wheel", "touchstart"]) window.addEventListener(ev, pular, { passive: true });
+  }
+}
+// faróis: duas piscadas rápidas e acendem de vez
+function piscar(t) {
+  const a = ABRE.farois;
+  if (t < a) return 0;
+  if (t < a + 0.08) return 0.8;
+  if (t < a + 0.2) return 0.05;
+  if (t < a + 0.3) return 1;
+  if (t < a + 0.42) return 0.2;
+  return 0.2 + 0.8 * MathUtils.smoothstep(t, a + 0.42, a + 0.8);
+}
 
 // Paradas da câmera, uma por seção (data-cena no HTML).
 // dir: de onde a câmera olha (x = lado esquerdo do carro, y = altura, z = frente)
@@ -69,6 +116,7 @@ const CENAS = {
 };
 
 function falhar() {
+  if (abertura.ativa) soltarCortina(true);
   lugar.classList.add("carro-3d--falhou");
   aviso.textContent = ERRO;
   controles.forEach((b) => (b.disabled = true));
@@ -165,6 +213,9 @@ function iniciar() {
   const lampadas = [];
   const halos = [];
   const BRILHO = { LED_Branco: 10 };
+  let facho = null;
+  // de onde a câmera parte na abertura: mais de frente, baixa e perto dos faróis
+  const DIR_ABRE = new Vector3(-0.3, 0.08, 0.95).normalize();
 
   // Faróis acesos: emissão forte, halo suave em cada farol e um facho claro
   // no chão à frente. Tudo gira com o carro.
@@ -174,6 +225,7 @@ function iniciar() {
     const farol = new Box3(), b = new Box3();
     for (const o of lampadas) if (/hdl_emissive/i.test(o.name)) farol.union(b.setFromObject(o));
     const textura = manchaSuave();
+    const fino = brilhoFino();
     const halo = (box, cor, tam, forca, lado, largura = 1) => {
       if (box.isEmpty()) return;
       const s = new Sprite(new SpriteMaterial({ map: textura, color: cor, transparent: true, depthWrite: false, depthTest: false, opacity: 0,
@@ -182,10 +234,24 @@ function iniciar() {
       s.position.z += 0.06 * lado; // logo à frente da lente
       // o halo não é escondido pela própria lente; some sozinho quando a luz fica de costas
       s.scale.set(tam * largura, tam, 1);
+      // Só na abertura, com o estúdio apagado: o farol "estoura" na lente (brilho)
+      // e deixa um risco horizontal, como numa lente anamórfica de cinema.
+      const lente = (cor, w, h) => {
+        const m = new Sprite(new SpriteMaterial({ map: fino, color: cor, transparent: true, depthWrite: false, depthTest: false,
+          opacity: 0, blending: AdditiveBlending }));
+        m.position.copy(s.position);
+        m.scale.set(w, h, 1);
+        m.renderOrder = 2;
+        m.layers.set(1);
+        raiz.add(m);
+        return m;
+      };
+      const brilho = lente(0xffffff, tam * 2.4, tam * 2.4);
+      const r = lente(0xd6e4ff, tam * 9, tam * 0.16);
       s.renderOrder = 2;
       s.layers.set(1);
       raiz.add(s);
-      halos.push({ sprite: s, forca, lado });
+      halos.push({ sprite: s, brilho, risco: r, forca, lado });
     };
     const ponto = (box, dx) => {
       const c = box.getCenter(new Vector3());
@@ -206,8 +272,9 @@ function iniciar() {
       m.renderOrder = -1;
       m.layers.set(1);
       raiz.add(m);
+      return m;
     };
-    chaoLuz(0xfff1dc, 2.4, 3.2, caixa.max.z + 1.3, 0.2);   // facho dos faróis
+    facho = chaoLuz(0xfff1dc, 2.4, 3.2, caixa.max.z + 1.3, 0.2);   // facho dos faróis
   }
   const atual = { dir: new Vector3(...CENAS.topo.dir).normalize(), dist: CENAS.topo.dist, alvo: new Vector3(...CENAS.topo.alvo), lado: 0, giro: 0 };
   const pedido = { dir: new Vector3(), dist: 0, alvo: new Vector3(), lado: 0, portas: 0, capo: 0, local: 0, subir: 0.16 };
@@ -331,6 +398,10 @@ function iniciar() {
       acoes[clipe.name] = a;
     }
     ligarBotoes();
+    if (abertura.ativa) {
+      if (window.scrollY > window.innerHeight * 0.5) soltarCortina(true);
+      else { abertura.t = 0; relogio.getDelta(); cortina?.classList.add("abertura--carregou"); }
+    }
     lugar.classList.add("carro-3d--pronto");
     document.documentElement.classList.add("tem-3d");
     aviso.textContent = "Role a página para ver o carro de outros ângulos.";
@@ -422,6 +493,41 @@ function iniciar() {
     atual.lado = chegar(atual.lado, pedido.lado, k);
     atual.local = chegar(atual.local, pedido.local, k);
     atual.subir = chegar(atual.subir, pedido.subir, k);
+    // abertura: multiplicadores de luz (0 = apagado) e a câmera chegando
+    let mFarol = 1, mFacho = 1, mContra = 1, mLuz = 1;
+    if (abertura.ativa) {
+      mFarol = mFacho = mContra = mLuz = 0;
+      if (abertura.t >= 0) {
+        mexendo = true;
+        const t = (abertura.t += dt * abertura.vel);
+        const s = (a) => MathUtils.smoothstep(t, a[0], a[1]);
+        mFarol = piscar(t);
+        mFacho = s(ABRE.facho);
+        mContra = s(ABRE.contra);
+        mLuz = s(ABRE.luz);
+        const c = MathUtils.smootherstep(t, 0.4, ABRE.fim);
+        atual.dir.copy(DIR_ABRE).lerp(pedido.dir, c).normalize();
+        atual.dist = pedido.dist * (0.7 + 0.3 * c);
+        atual.alvo.copy(pedido.alvo);
+        atual.lado = pedido.lado;
+        atual.subir = pedido.subir;
+        atual.local = pedido.local;
+        const agora = performance.now();
+        if (t > ABRE.clarear && !abertura.clara) { abertura.clara = agora; cortina?.classList.add("abertura--clara"); }
+        // o texto só volta depois que a cortina sumiu (o carro desce para baixo do texto)
+        if (t > ABRE.texto && abertura.clara && agora - abertura.clara > abertura.dur && !abertura.ui) {
+          abertura.ui = true;
+          html.classList.remove("abrindo");
+          html.classList.add("abriu");
+          setTimeout(() => html.classList.remove("abriu"), 2600);
+        }
+        if (t > ABRE.fim && abertura.ui) {
+          abertura.ativa = false;
+          mFarol = mFacho = mContra = mLuz = 1;
+          setTimeout(() => cortina?.remove(), 200);
+        }
+      }
+    }
     if (atual.dir.distanceTo(pedido.dir) > 1e-3 || Math.abs(atual.dist - pedido.dist) > 1e-3 ||
         Math.abs(atual.lado - pedido.lado) > 1e-3 || Math.abs(atual.local - pedido.local) > 1e-3 ||
         Math.abs(atual.subir - pedido.subir) > 1e-3) mexendo = true;
@@ -454,11 +560,14 @@ function iniciar() {
       if (Math.abs(luzAtual[c] - luzPedida[c]) > 1e-3) mexendo = true;
     }
     luz.position.copy(luzAtual.chave).multiplyScalar(12);
-    luz.intensity = luzAtual.forca;
+    luz.intensity = luzAtual.forca * mLuz;
     luz.color.copy(luzAtual.cor);
     // contraluz sempre atrás do carro em relação à câmera, um pouco acima
     recorte.position.set(-dirCam.x * 10, 4, -dirCam.z * 10);
-    recorte.intensity = luzAtual.contra;
+    recorte.intensity = luzAtual.contra * mContra;
+    cena.environmentIntensity = 1.5 * mLuz;
+    poca.material.opacity = 0.1 * mLuz;
+    if (facho) facho.material.opacity = 0.2 * mFacho;
     // os softboxes refletidos andam com a cena e com o giro do carro
     cena.environmentRotation.y = luzAtual.estudio - giroTotal * 0.5;
     if (cores) {
@@ -477,7 +586,7 @@ function iniciar() {
     // faróis sempre acesos; as lanternas ficam como no modelo e só brilham mais
     // quando o pedal sobe o giro
     for (const m of emissivos) {
-      m.emissiveIntensity = m.name === "LED_Branco" ? BRILHO.LED_Branco * luzAtual.leds : 1.2 * (1 + giroMotor * 3);
+      m.emissiveIntensity = (m.name === "LED_Branco" ? BRILHO.LED_Branco * luzAtual.leds : 1.2 * (1 + giroMotor * 3)) * mFarol;
     }
     // halos: mais fortes quando a câmera olha a luz de frente, somem de costas
     if (raiz && halos.length) {
@@ -485,7 +594,11 @@ function iniciar() {
       for (const h of halos) {
         const v = olho.clone().sub(h.sprite.position).normalize();
         const t = MathUtils.smoothstep(v.z * h.lado, -0.15, 0.6);
-        h.sprite.material.opacity = h.forca * t;
+        h.sprite.material.opacity = h.forca * t * mFarol * (1 - 0.45 * (1 - mLuz));
+        // abertura: brilho de lente e risco, que somem quando o estúdio acende
+        const escuro = 1 - mLuz;
+        h.brilho.material.opacity = 0.9 * t * mFarol * escuro;
+        h.risco.material.opacity = 0.7 * t * mFarol * escuro;
       }
     }
     cabine.intensity = Math.max(aberturas.Porta_Esquerda_Abrir || 0, aberturas.Porta_Direita_Abrir || 0) * 1.6;
