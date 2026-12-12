@@ -6,7 +6,7 @@ import {
   WebGLRenderer, Scene, PerspectiveCamera, AnimationMixer, PMREMGenerator, DirectionalLight,
   ACESFilmicToneMapping, SRGBColorSpace, Clock, Vector3, Color, Box3, Mesh, PlaneGeometry,
   ShadowMaterial, MeshBasicMaterial, CanvasTexture, PCFSoftShadowMap, BoxGeometry, SphereGeometry,
-  BackSide, PointLight, MathUtils, Sprite, SpriteMaterial, MeshStandardMaterial, AdditiveBlending,
+  BackSide, PointLight, MathUtils, Sprite, SpriteMaterial, AdditiveBlending,
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
@@ -120,29 +120,17 @@ function iniciar() {
   const emissivos = [];
   const lampadas = [];
   const halos = [];
-  const BRILHO = { LED_Branco: 10, Lanterna: 5, Lente_Vermelha: 1.6, Freio: 4 };
+  const BRILHO = { LED_Branco: 10 };
 
-  // Faróis e lanternas acesos: emissão forte, halo suave em cada luz e um
-  // reflexo no chão (branco na frente, vermelho atrás). Tudo gira com o carro.
+  // Faróis acesos: emissão forte, halo suave em cada farol e um facho claro
+  // no chão à frente. Tudo gira com o carro.
   function acenderLuzes(caixa) {
     raiz.updateMatrixWorld(true);
-    // luz de freio: a barra traseira, as lentes dela, o refletor de baixo e o
-    // brake light alto ficam vermelhos e acesos
-    const freio = new MeshStandardMaterial({ name: "Freio", color: 0x2a0402, emissive: 0xff1a0a, emissiveIntensity: 4,
-      roughness: 0.25, transparent: true, opacity: 0.9 });
-    emissivos.push(freio);
-    const farol = new Box3(), traseira = new Box3(), b = new Box3();
+    // só os faróis ficam acesos; a traseira continua como no modelo
+    const farol = new Box3(), b = new Box3();
     for (const o of lampadas) if (/hdl_emissive/i.test(o.name)) farol.union(b.setFromObject(o));
-    raiz.traverse((o) => {
-      if (!o.isMesh) return;
-      if (/taillights|glass_red|EXT_HIGHB/i.test(o.name)) {
-        o.material = freio;
-        o.castShadow = false;
-        if (/Light_Emissive_Red/i.test(o.name)) traseira.union(b.setFromObject(o));
-      }
-    });
     const textura = manchaSuave();
-    const halo = (box, cor, tam, forca, lado, freio, largura = 1) => {
+    const halo = (box, cor, tam, forca, lado, largura = 1) => {
       if (box.isEmpty()) return;
       const s = new Sprite(new SpriteMaterial({ map: textura, color: cor, transparent: true, depthWrite: false, depthTest: false, opacity: 0,
         blending: AdditiveBlending })); // soma luz: clareia o que está atrás, como um farol de verdade
@@ -152,7 +140,7 @@ function iniciar() {
       s.scale.set(tam * largura, tam, 1);
       s.renderOrder = 2;
       raiz.add(s);
-      halos.push({ sprite: s, forca, lado, freio });
+      halos.push({ sprite: s, forca, lado });
     };
     const ponto = (box, dx) => {
       const c = box.getCenter(new Vector3());
@@ -160,13 +148,8 @@ function iniciar() {
       return new Box3(c, c.clone());
     };
     if (!farol.isEmpty()) {
-      halo(ponto(farol, 0.17), 0xfff6ea, 0.42, 0.7, 1, false);
-      halo(ponto(farol, -0.17), 0xfff6ea, 0.42, 0.7, 1, false);
-    }
-    if (!traseira.isEmpty()) {
-      halo(ponto(traseira, 0.12), 0xff2a18, 0.34, 0.75, -1, true);
-      halo(ponto(traseira, -0.12), 0xff2a18, 0.34, 0.75, -1, true);
-      halo(traseira, 0xff2a18, 0.16, 0.5, -1, true, 9);
+      halo(ponto(farol, 0.17), 0xfff6ea, 0.42, 0.7, 1);
+      halo(ponto(farol, -0.17), 0xfff6ea, 0.42, 0.7, 1);
     }
 
     const chaoLuz = (cor, w, l, z, opacidade) => {
@@ -179,11 +162,6 @@ function iniciar() {
       raiz.add(m);
     };
     chaoLuz(0xfff1dc, 2.4, 3.2, caixa.max.z + 1.3, 0.2);   // facho dos faróis
-    chaoLuz(0xff2414, 2.2, 1.4, caixa.min.z - 0.45, 0.28); // brilho vermelho atrás
-    // um pouco de luz vermelha de verdade no para-choque e no difusor
-    const vermelha = new PointLight(0xff2a18, 1.2, 2.6, 2);
-    vermelha.position.set(0, caixa.min.y + 0.55, caixa.min.z - 0.25);
-    raiz.add(vermelha);
   }
   const atual = { dir: new Vector3(...CENAS.topo.dir).normalize(), dist: CENAS.topo.dist, alvo: new Vector3(...CENAS.topo.alvo), lado: 0, giro: 0 };
   const pedido = { dir: new Vector3(), dist: 0, alvo: new Vector3(), lado: 0, portas: 0, capo: 0 };
@@ -260,7 +238,7 @@ function iniciar() {
       // vidro deixa a luz entrar na cabine; o resto faz e recebe sombra
       o.castShadow = !/Vidro|Lente/.test(nome);
       o.receiveShadow = true;
-      if (/LED_Branco|Lanterna|Lente_Vermelha/.test(nome)) {
+      if (/LED_Branco|Lanterna/.test(nome)) {
         if (!emissivos.includes(o.material)) emissivos.push(o.material);
         lampadas.push(o);
       }
@@ -341,10 +319,10 @@ function iniciar() {
     cena.environmentRotation.y = luzAtual.estudio - atual.giro * 0.5;
     renderer.toneMappingExposure = luzAtual.expo;
     // faróis e lanternas: mais fortes nas cenas escuras e quando o motor sobe de giro
-    // faróis e luz de freio sempre acesos; o freio brilha mais quando o motor sobe de giro
+    // faróis sempre acesos; as lanternas ficam como no modelo e só brilham mais
+    // quando o pedal sobe o giro
     for (const m of emissivos) {
-      const freio = m.name !== "LED_Branco";
-      m.emissiveIntensity = (BRILHO[m.name] || 1) * luzAtual.leds * (freio ? 1 + giroMotor * 0.8 : 1);
+      m.emissiveIntensity = m.name === "LED_Branco" ? BRILHO.LED_Branco * luzAtual.leds : 1.2 * (1 + giroMotor * 3);
     }
     // halos: mais fortes quando a câmera olha a luz de frente, somem de costas
     if (raiz && halos.length) {
@@ -352,7 +330,7 @@ function iniciar() {
       for (const h of halos) {
         const v = olho.clone().sub(h.sprite.position).normalize();
         const t = MathUtils.smoothstep(v.z * h.lado, -0.15, 0.6);
-        h.sprite.material.opacity = h.forca * t * (h.freio ? 1 + giroMotor * 0.5 : 1);
+        h.sprite.material.opacity = h.forca * t;
       }
     }
     cabine.intensity = Math.max(aberturas.Porta_Esquerda_Abrir || 0, aberturas.Porta_Direita_Abrir || 0) * 1.6;
