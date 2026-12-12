@@ -367,16 +367,37 @@ a { color: inherit; }
 .pecas__dentro { max-width: 30rem; }
 .pecas h2 { font-size: var(--t-2); }
 .pecas__lista { list-style: none; margin: 2rem 0 0; padding: 0; display: grid; }
+/* todas as peças ocupam a mesma célula; a imagem recortada da peça ativa
+   abre espaço em cima do texto */
 .peca {
   grid-area: 1 / 1;
-  border-top: 2px solid var(--giz);
-  padding-top: 1.1rem;
   opacity: 0;
   transform: translateY(.75rem);
   transition: opacity .35s ease, transform .35s ease;
 }
 .peca.ativa { opacity: 1; transform: none; }
-.peca h3 { font-size: var(--t-1); font-weight: 600; }
+.peca h3 { font-size: var(--t-1); font-weight: 600; border-top: 2px solid var(--giz); padding-top: 1.1rem; }
+/* a peça recortada entra deslizando um pouco quando o marco dela chega; o
+   espaço dela só se abre na peça ativa, então o painel cresce e encolhe macio */
+.peca__foto {
+  margin: 0;
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height .6s cubic-bezier(.2, .7, .2, 1), margin-bottom .6s cubic-bezier(.2, .7, .2, 1);
+}
+.peca.ativa .peca__foto { max-height: calc(min(16.5rem, 30vh) + 1.6rem); margin-bottom: .9rem; }
+.peca__foto img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: min(16.5rem, 30vh);
+  object-fit: contain;
+  opacity: 0;
+  transform: translateX(1.5rem) scale(.97);
+  transition: opacity .6s ease .1s, transform .8s cubic-bezier(.2, .7, .2, 1) .1s;
+}
+.peca.ativa .peca__foto img { opacity: 1; transform: none; }
+.peca__foto figcaption { margin-top: .2rem; font-size: .75rem; color: var(--cinza); text-align: right; }
 .peca p { margin-top: .5rem; color: var(--cinza); }
 /* quanto da seção já passou: um traço por peça */
 .pecas__progresso { display: flex; gap: .4rem; margin-top: 1.75rem; }
@@ -410,7 +431,10 @@ a { color: inherit; }
   .tem-3d .pecas__dentro { background: rgb(26 28 30 / .9); border-radius: 6px; padding: 1rem 1.1rem; }
   .pecas h2 { font-size: 1.45rem; }
   .pecas__lista { margin-top: 1rem; }
-  .peca { padding-top: .8rem; }
+  .peca h3 { padding-top: .8rem; }
+  .peca.ativa .peca__foto { max-height: calc(19vh + 1.4rem); margin-bottom: .5rem; }
+  .peca__foto img { max-height: 19vh; }
+  .peca__foto figcaption { margin-top: 0; font-size: .7rem; }
   .peca p { font-size: .95rem; line-height: 1.5; }
   .pecas__progresso { margin-top: 1rem; }
   .pecas .fonte { margin-top: .75rem; font-size: .75rem; }
