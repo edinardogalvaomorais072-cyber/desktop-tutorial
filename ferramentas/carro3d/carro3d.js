@@ -37,17 +37,18 @@ function soltarCortina(rapido) {
   cortina.classList.add(rapido ? "abertura--sai" : "abertura--clara");
   setTimeout(() => cortina.remove(), 1500);
 }
+// link direto para uma seção (#monte, #pecas...): vai direto para ela, sem abertura
+const alvoLink = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
 if (cortina) {
-  // a cortina some sozinha pelo CSS se este código não rodar a tempo
-  // (se a cortina já começou a sumir pelo CSS, é tarde para a abertura)
-  if (calmo.matches || location.hash || window.scrollY > 40 || parseFloat(getComputedStyle(cortina).opacity) < 0.99) {
+  if (alvoLink || !cortina.isConnected || cortina.classList.contains("abertura--sai")) {
     soltarCortina(true);
   } else {
     cortina.classList.add("abertura--viva");
     html.classList.add("abrindo");
     abertura.ativa = true;
+    window.scrollTo(0, 0);
     // carro demorando: desiste da abertura e mostra a página
-    setTimeout(() => { if (abertura.ativa && abertura.t < 0) soltarCortina(true); }, 12000);
+    setTimeout(() => { if (abertura.ativa && abertura.t < 0) soltarCortina(true); }, 15000);
     const pular = () => {
       if (!abertura.ativa) return;
       if (abertura.t < 0) { soltarCortina(true); return; }
@@ -501,11 +502,12 @@ function iniciar() {
         mexendo = true;
         const t = (abertura.t += dt * abertura.vel);
         const s = (a) => MathUtils.smoothstep(t, a[0], a[1]);
-        mFarol = piscar(t);
+        // com "reduzir movimento": os faróis acendem sem piscar e a câmera não anda
+        mFarol = calmo.matches ? MathUtils.smoothstep(t, ABRE.farois, ABRE.farois + 0.8) : piscar(t);
         mFacho = s(ABRE.facho);
         mContra = s(ABRE.contra);
         mLuz = s(ABRE.luz);
-        const c = MathUtils.smootherstep(t, 0.4, ABRE.fim);
+        const c = calmo.matches ? 1 : MathUtils.smootherstep(t, 0.4, ABRE.fim);
         atual.dir.copy(DIR_ABRE).lerp(pedido.dir, c).normalize();
         atual.dist = pedido.dist * (0.7 + 0.3 * c);
         atual.alvo.copy(pedido.alvo);

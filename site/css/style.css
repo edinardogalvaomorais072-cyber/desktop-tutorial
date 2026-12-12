@@ -602,19 +602,16 @@ html:not(.tem-3d) .monte__grupo, html:not(.tem-3d) .monte__resumo { display: non
 
 /* Abertura de cinema ------------------------------------------------------
    Tela preta enquanto o carro carrega. O carro3d.js assume (--viva), acende
-   os faróis e as luzes e clareia a cortina. Se o código 3D não rodar, ela
-   some sozinha depois de 10 s. */
+   os faróis e as luzes e clareia a cortina. Sem JavaScript ela nem aparece
+   (noscript no index.html); se o código 3D não rodar, o main.js a tira. */
 .abertura {
   position: fixed;
   inset: 0;
   z-index: 20;
   background: #000;
-  animation: abertura-sai .6s ease 10s forwards;
 }
-.abertura--viva { animation: none; }
 .abertura--clara { opacity: 0; pointer-events: none; transition: opacity 1.3s ease; }
 .abertura--sai { opacity: 0; pointer-events: none; transition: opacity .45s ease; }
-@keyframes abertura-sai { to { opacity: 0; visibility: hidden; } }
 /* enquanto carrega: um fio de luz correndo numa linha fina */
 .abertura__carga {
   position: absolute;
@@ -646,7 +643,12 @@ html:not(.tem-3d) .monte__grupo, html:not(.tem-3d) .monte__resumo { display: non
 .abriu .hero__texto { animation: abertura-texto 1s ease .3s both; }
 .abriu .carro-3d__painel { animation: abertura-texto 1s ease .45s both; }
 @keyframes abertura-texto { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .abertura { display: none; } }
+/* com "reduzir movimento" a abertura vira só luz: sem piscar e sem câmera andando,
+   mas a cortina ainda clareia devagar (um esmaecer, não um movimento) */
+@media (prefers-reduced-motion: reduce) {
+  .abertura.abertura--clara { transition: opacity 1.3s ease !important; }
+  .abertura.abertura--sai { transition: opacity .45s ease !important; }
+}
 
 /* Carro fixo ao fundo: entra quando o modelo 3D carrega (html.tem-3d) ----- */
 .palco-3d { position: fixed; inset: 0; z-index: 0; pointer-events: none; }

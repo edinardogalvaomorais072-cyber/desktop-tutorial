@@ -1,3 +1,18 @@
+// Abertura de cinema (a cortina preta .abertura; quem a comanda é o carro3d.js).
+// A página sempre recarrega no topo, para a abertura tocar. Se o código 3D não
+// assumir a cortina em 20 s (sem módulos, erro de rede), ela some daqui.
+{
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+  const cortina = document.querySelector(".abertura");
+  if (cortina) {
+    setTimeout(() => {
+      if (!cortina.isConnected || cortina.classList.contains("abertura--viva")) return;
+      cortina.classList.add("abertura--sai");
+      setTimeout(() => cortina.remove(), 600);
+    }, 20000);
+  }
+}
+
 // Conta-giros: segurar o pedal sobe o giro até 9.000 rpm; soltar faz voltar à lenta.
 const MIN = 1000;
 const MAX = 9000;
