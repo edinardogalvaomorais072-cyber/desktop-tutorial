@@ -104,7 +104,7 @@ a { color: inherit; }
 .topo nav a:not(.botao) { text-decoration: none; color: var(--cinza); font-weight: 500; }
 .topo nav a:not(.botao):hover { color: var(--giz); }
 /* botão de tela cheia: só o ícone, ao lado do test drive */
-.tela-cheia {
+.tela-cheia, .girar {
   display: inline-grid;
   place-items: center;
   width: 2.4rem;
@@ -117,9 +117,9 @@ a { color: inherit; }
   cursor: pointer;
 }
 .tela-cheia[hidden] { display: none; }
-.tela-cheia:hover { background: var(--grafite); border-color: var(--cinza); }
-.tela-cheia:focus-visible { outline: 2px solid var(--giz); outline-offset: 3px; }
-.tela-cheia svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tela-cheia:hover, .girar:hover { background: var(--grafite); border-color: var(--cinza); }
+.tela-cheia:focus-visible, .girar:focus-visible { outline: 2px solid var(--giz); outline-offset: 3px; }
+.tela-cheia svg, .girar svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .tela-cheia__fechar { display: none; }
 .tela-cheia[aria-pressed="true"] .tela-cheia__abrir { display: none; }
 .tela-cheia[aria-pressed="true"] .tela-cheia__fechar { display: inline; }
@@ -189,6 +189,37 @@ a { color: inherit; }
 .carro-3d__painel { display: grid; justify-items: center; gap: .75rem; margin-top: .5rem; }
 .carro-3d__controles { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; }
 .carro-3d__estado { color: var(--cinza); font-size: .9rem; min-height: 1.4em; }
+/* girar 360°: só o ícone */
+.girar[aria-pressed="true"] { background: var(--giz); color: var(--asfalto); border-color: var(--giz); }
+.girar:disabled { opacity: .45; cursor: progress; }
+.girar[aria-pressed="true"] svg { animation: girar-icone 2.4s linear infinite; }
+@keyframes girar-icone { to { transform: rotate(360deg); } }
+/* botões que só aparecem quando alguém chega neles pelo teclado */
+.so-teclado:not(:focus-within) {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+/* botão que aparece em cima da porta ou do capô quando o mouse passa na peça */
+.peca-acao {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 30;
+  padding: .55rem 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(231 230 225 / .94);
+  color: var(--asfalto);
+  font: 600 .9rem/1 var(--texto);
+  box-shadow: 0 6px 18px rgb(0 0 0 / .45);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .15s ease;
+}
+.peca-acao.visivel { opacity: 1; pointer-events: auto; }
+.peca-acao:hover { background: #fff; }
+.peca-acao:focus-visible { outline: 2px solid var(--giz); outline-offset: 3px; }
+html.sobre-peca body { cursor: pointer; }
 
 .botao--chip {
   background: transparent;

@@ -7,6 +7,7 @@ import {
   ACESFilmicToneMapping, SRGBColorSpace, Clock, Vector3, Color, Box3, Mesh, PlaneGeometry,
   ShadowMaterial, MeshBasicMaterial, CanvasTexture, PCFSoftShadowMap, BoxGeometry, SphereGeometry,
   BackSide, PointLight, MathUtils, Sprite, SpriteMaterial, AdditiveBlending, CircleGeometry, MeshStandardMaterial,
+  Raycaster, Vector2, PropertyBinding,
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
@@ -347,6 +348,8 @@ function iniciar() {
     // as linhas de vento só aparecem na parada da aerodinâmica
     pesoAero = sa === sb ? +(sa.dataset.cena === "aero")
       : (sa.dataset.cena === "aero" ? 1 - t : 0) + (sb.dataset.cena === "aero" ? t : 0);
+    pesoTopo = sa === sb ? +(sa.dataset.cena === "topo")
+      : (sa.dataset.cena === "topo" ? 1 - t : 0) + (sb.dataset.cena === "topo" ? t : 0);
     pesoCockpit = sa === sb ? +(sa.dataset.cena === "cockpit")
       : (sa.dataset.cena === "cockpit" ? 1 - t : 0) + (sb.dataset.cena === "cockpit" ? t : 0);
     const a = CENAS[nomeA];
@@ -428,6 +431,7 @@ function iniciar() {
       acoes[clipe.name] = a;
     }
     ligarBotoes();
+    prepararPecas();
     if (abertura.ativa) {
       if (window.scrollY > window.innerHeight * 0.5) soltarCortina(true);
       else { abertura.t = 0; relogio.getDelta(); cortina?.classList.add("abertura--carregou"); }
@@ -459,6 +463,7 @@ function iniciar() {
   // Ao volante: telas, conta-giros e cronômetro do interior (cockpit.js)
   let cockpit = null;
   let pesoCockpit = 0;
+  let pesoTopo = 1;
   // o cronômetro e a hora da tela andam de segundo em segundo enquanto a câmera está dentro
   setInterval(() => { if (cockpit && pesoCockpit > 0.05 && !document.hidden) pedirQuadro(); }, 1000);
   let giroMonte = 0;          // o giro de showroom, somado ao giro do botão
@@ -669,6 +674,7 @@ function iniciar() {
       ...Object.values(aberturas)].map((v) => v.toFixed(3)).join();
     if (sombraAgora !== sombraAntes) { renderer.shadowMap.needsUpdate = true; sombraAntes = sombraAgora; }
     marcarHorizonte();
+    posicionarAcao();
     if (raiz) reflexo.desenhar(renderer, cena, camera);
     renderer.render(cena, camera);
     if (mexendo) pedirQuadro();
@@ -700,6 +706,135 @@ function iniciar() {
   calmo.addEventListener?.("change", pedirQuadro);
   enquadrar();
 
+  // o botão de ícone (girar) troca só o rótulo falado; os outros trocam o texto
+  function marcarBotao(botao, ligado) {
+    botao.setAttribute("aria-pressed", String(ligado));
+    const rotulo = ligado ? botao.dataset.rotuloAtivo : botao.dataset.rotulo;
+    if (botao.classList.contains("girar")) { botao.setAttribute("aria-label", rotulo); botao.title = rotulo; }
+    else botao.textContent = rotulo;
+  }
+
+  // Portas e capô pelo próprio carro --------------------------------------
+  // Cada peça ganha uma caixa invisível presa ao seu pivô (abre junto com ela).
+  // No topo da página, o mouse em cima da peça mostra um botão "Abrir"/"Fechar"
+  // ali mesmo; um clique na peça também abre. No celular, o toque mostra o botão.
+  const PECAS = {
+    Porta_Esquerda_Abrir: { nome: "porta esquerda", fora: new Vector3(1, 0, 0) },
+    Porta_Direita_Abrir: { nome: "porta direita", fora: new Vector3(-1, 0, 0) },
+    Capo_Abrir: { nome: "capô", fora: new Vector3(0, 1, 0.25).normalize() },
+  };
+  const alvosPeca = [];
+  const raio = new Raycaster();
+  raio.layers.set(5);
+  const ponto = new Vector2();
+  const acao = document.createElement("button");
+  acao.type = "button";
+  acao.className = "peca-acao";
+  acao.tabIndex = -1; // pelo teclado, valem os botões escondidos do topo
+  document.body.appendChild(acao);
+  let pecaMostrada = null, sumir = null, sobreAcao = false;
+
+  function prepararPecas() {
+    raiz.updateMatrixWorld(true);
+    for (const nome in PECAS) {
+      const clipe = acoes[nome]?.getClip();
+      if (!clipe || !clipe.tracks.length) continue;
+      const pivo = raiz.getObjectByName(PropertyBinding.parseTrackName(clipe.tracks[0].name).nodeName);
+      if (!pivo) continue;
+      const caixa = new Box3().setFromObject(pivo);
+      if (caixa.isEmpty()) continue;
+      const tamanho = caixa.getSize(new Vector3());
+      const centro = raiz.worldToLocal(caixa.getCenter(new Vector3()));
+      const alvo = new Mesh(new BoxGeometry(tamanho.x, tamanho.y, tamanho.z), new MeshBasicMaterial({ visible: false }));
+      alvo.layers.set(5);
+      alvo.position.copy(centro);
+      raiz.add(alvo);
+      raiz.updateMatrixWorld(true);
+      pivo.attach(alvo); // daqui em diante, abre e fecha junto com a peça
+      alvosPeca.push({ animacao: nome, alvo, centro, ...PECAS[nome] });
+    }
+  }
+  function pecaNoPonto(x, y) {
+    if (!raiz || !alvosPeca.length || abertura.ativa || pesoTopo < 0.85) return null;
+    ponto.set((x / largura) * 2 - 1, -(y / altura) * 2 + 1);
+    camera.updateMatrixWorld();
+    raio.setFromCamera(ponto, camera);
+    const olho = raiz.worldToLocal(camera.position.clone());
+    for (const h of raio.intersectObjects(alvosPeca.map((p) => p.alvo), false)) {
+      const p = alvosPeca.find((a) => a.alvo === h.object);
+      // só vale a peça virada para a câmera (a porta do outro lado fica atrás do carro)
+      if (olho.clone().sub(p.centro).dot(p.fora) > 0) return p;
+    }
+    return null;
+  }
+  function atualizarAcao() {
+    if (!pecaMostrada) return;
+    const aberta = botoes[pecaMostrada.animacao] === 1;
+    acao.textContent = aberta ? "Fechar" : "Abrir";
+    acao.setAttribute("aria-label", `${aberta ? "Fechar" : "Abrir"} ${pecaMostrada.nome}`);
+  }
+  function mostrarAcao(p) {
+    clearTimeout(sumir);
+    if (pecaMostrada !== p) { pecaMostrada = p; atualizarAcao(); posicionarAcao(); }
+    acao.classList.add("visivel");
+  }
+  function esconderAcao(depois = 0) {
+    clearTimeout(sumir);
+    sumir = setTimeout(() => {
+      if (sobreAcao) return;
+      acao.classList.remove("visivel");
+      pecaMostrada = null;
+    }, depois);
+  }
+  const ancora = new Vector3();
+  function posicionarAcao() {
+    if (!pecaMostrada) return;
+    if (pesoTopo < 0.85) { esconderAcao(); return; }
+    pecaMostrada.alvo.getWorldPosition(ancora).project(camera);
+    const x = ((ancora.x + 1) / 2) * largura, y = ((1 - ancora.y) / 2) * altura;
+    acao.style.transform = `translate(${x.toFixed(0)}px, ${y.toFixed(0)}px) translate(-50%, -50%)`;
+  }
+  function alternar(p) {
+    const abrir = botoes[p.animacao] !== 1;
+    botoes[p.animacao] = abrir ? 1 : 0;
+    const espelho = document.querySelector(`[data-animacao="${p.animacao}"]`);
+    if (espelho) marcarBotao(espelho, abrir);
+    atualizarAcao();
+    relogio.getDelta();
+    pedirQuadro();
+  }
+  // o que está por cima do carro (textos, links, botões) continua funcionando normalmente
+  const ocupado = (el) => el?.closest?.("a, button, input, select, textarea, label, summary, .hero__texto p, .topo");
+  let toque = false, quadroPonteiro = null, ultimoPonto = null;
+  window.addEventListener("pointerdown", (e) => { toque = e.pointerType !== "mouse"; }, { passive: true });
+  window.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse") return;
+    ultimoPonto = e;
+    if (quadroPonteiro) return;
+    quadroPonteiro = requestAnimationFrame(() => {
+      quadroPonteiro = null;
+      const ev = ultimoPonto;
+      const p = ocupado(ev.target) ? null : pecaNoPonto(ev.clientX, ev.clientY);
+      html.classList.toggle("sobre-peca", !!p);
+      if (p) mostrarAcao(p);
+      else if (pecaMostrada) esconderAcao(700);
+    });
+  }, { passive: true });
+  window.addEventListener("click", (e) => {
+    if (ocupado(e.target)) return;
+    const p = pecaNoPonto(e.clientX, e.clientY);
+    if (!p) { if (toque) esconderAcao(); return; }
+    if (toque) { mostrarAcao(p); esconderAcao(5000); } // no celular, o toque mostra o botão por alguns segundos
+    else alternar(p);            // no computador, clicar na peça já abre ou fecha
+  });
+  acao.addEventListener("click", () => {
+    if (!pecaMostrada) return;
+    alternar(pecaMostrada);
+    if (toque) esconderAcao(4000); // no celular, o botão fica um pouco para dar tempo de fechar
+  });
+  acao.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") { sobreAcao = true; clearTimeout(sumir); } });
+  acao.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") { sobreAcao = false; esconderAcao(700); } });
+
   function ligarBotoes() {
     controles.forEach((botao) => {
       const nome = botao.dataset.animacao;
@@ -707,10 +842,10 @@ function iniciar() {
       botao.disabled = false;
       botao.addEventListener("click", () => {
         const ligar = botao.getAttribute("aria-pressed") !== "true";
-        botao.setAttribute("aria-pressed", String(ligar));
-        botao.textContent = ligar ? botao.dataset.rotuloAtivo : botao.dataset.rotulo;
         if (nome === "Giro_360") botoes.girando = ligar;
         else botoes[nome] = ligar ? 1 : 0;
+        marcarBotao(botao, ligar);
+        atualizarAcao();
         relogio.getDelta();
         pedirQuadro();
       });

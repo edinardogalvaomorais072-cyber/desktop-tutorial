@@ -65,12 +65,16 @@
       </div>
 
       <div class="carro-3d__painel">
-        <div class="carro-3d__controles" role="group" aria-label="Mexer no carro 3D">
+        <!-- Portas e capô abrem pelo próprio carro: passe o mouse (ou toque) na peça.
+             Os botões abaixo ficam escondidos e só aparecem para quem navega pelo teclado. -->
+        <div class="carro-3d__controles so-teclado" role="group" aria-label="Abrir portas e capô">
           <button class="botao botao--chip" type="button" data-animacao="Porta_Esquerda_Abrir" data-rotulo="Abrir porta esquerda" data-rotulo-ativo="Fechar porta esquerda" aria-pressed="false" disabled>Abrir porta esquerda</button>
           <button class="botao botao--chip" type="button" data-animacao="Porta_Direita_Abrir" data-rotulo="Abrir porta direita" data-rotulo-ativo="Fechar porta direita" aria-pressed="false" disabled>Abrir porta direita</button>
           <button class="botao botao--chip" type="button" data-animacao="Capo_Abrir" data-rotulo="Abrir capô" data-rotulo-ativo="Fechar capô" aria-pressed="false" disabled>Abrir capô</button>
-          <button class="botao botao--chip" type="button" data-animacao="Giro_360" data-rotulo="Girar 360°" data-rotulo-ativo="Parar de girar" aria-pressed="false" disabled>Girar 360°</button>
         </div>
+        <button class="girar" type="button" data-animacao="Giro_360" data-rotulo="Girar 360°" data-rotulo-ativo="Parar de girar" aria-label="Girar 360°" title="Girar 360°" aria-pressed="false" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/></svg>
+        </button>
         <p class="carro-3d__estado" id="carro-estado" role="status">Carregando o modelo 3D…</p>
       </div>
 
