@@ -2,7 +2,6 @@
 :root {
   --asfalto: #1A1C1E;   /* fundo */
   --grafite: #26292C;   /* superfícies */
-  --sombra-911: #2E3135;/* o "911" gigante */
   --linha: #3A3E42;
   --cinza: #9A9EA3;     /* texto secundário */
   --giz: #E7E6E1;       /* texto principal */
@@ -76,13 +75,56 @@ a { color: inherit; }
   justify-content: space-between;
   gap: 1rem;
 }
-.marca { font-family: var(--titulo); font-weight: 800; font-size: 1.4rem; text-decoration: none; }
-.marca span { font-family: var(--texto); font-weight: 400; font-size: .9rem; color: var(--cinza); margin-left: .35rem; }
+/* marca: silhueta em traços afinados nas pontas e o nome espaçado embaixo */
+.marca {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .35rem;
+  color: var(--cinza);
+  text-decoration: none;
+  transition: color .2s;
+}
+.marca:hover { color: var(--giz); }
+.marca__carro { display: block; width: 8.5rem; height: auto; fill: currentColor; }
+.marca__nome {
+  font-family: var(--titulo);
+  font-weight: 800;
+  font-size: .8rem;
+  line-height: 1;
+  letter-spacing: .32em;
+  word-spacing: -.15em;
+  margin-right: -.32em; /* o espaço depois da última letra não desloca o nome */
+}
+@media (max-width: 560px) {
+  .marca__carro { width: 6.75rem; }
+  .marca__nome { font-size: .7rem; }
+}
 .topo nav { display: flex; align-items: center; gap: 1.75rem; }
 .topo nav a:not(.botao) { text-decoration: none; color: var(--cinza); font-weight: 500; }
 .topo nav a:not(.botao):hover { color: var(--giz); }
+/* botão de tela cheia: só o ícone, ao lado do test drive */
+.tela-cheia {
+  display: inline-grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  padding: 0;
+  border: 1px solid rgb(231 230 225 / .3);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--giz);
+  cursor: pointer;
+}
+.tela-cheia[hidden] { display: none; }
+.tela-cheia:hover { background: var(--grafite); border-color: var(--cinza); }
+.tela-cheia:focus-visible { outline: 2px solid var(--giz); outline-offset: 3px; }
+.tela-cheia svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tela-cheia__fechar { display: none; }
+.tela-cheia[aria-pressed="true"] .tela-cheia__abrir { display: none; }
+.tela-cheia[aria-pressed="true"] .tela-cheia__fechar { display: inline; }
 
-/* Hero: o "911" gigante atrás do carro --------------------------------- */
+/* Hero: letreiro GT3 RS em contorno atrás do carro --------------------------------- */
 .hero {
   position: relative;
   max-width: 80rem;
@@ -93,28 +135,114 @@ a { color: inherit; }
   text-align: center;
   overflow: hidden;
 }
-.hero__numero {
+.hero__letreiro {
   grid-area: 1 / 1;
   align-self: start;
-  font-family: var(--titulo);
-  font-weight: 800;
-  font-size: clamp(9rem, 30vw, 26rem);
-  line-height: .8;
-  letter-spacing: -0.02em;
-  color: var(--sombra-911);
+  width: min(100%, 64rem);
+  height: auto;
+  margin-top: clamp(1.5rem, 6vw, 4.5rem);
+  overflow: visible;
   user-select: none;
   animation: surgir 1.4s ease-out both;
 }
-.carro {
+.hero__letreiro {
+  /* unidades do desenho por pixel de tela: o main.js ajusta ao tamanho real,
+     para o traço ter a mesma espessura em qualquer tela */
+  --k: 4.6;
+}
+.hero__letreiro path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* contorno fino, quase apagado, como um letreiro desligado */
+.letra__traco { stroke: rgb(231 230 225 / .3); stroke-width: calc(1.2px * var(--k)); }
+/* a luz: um ponto branco com rastro curto e um halo largo e fraco em volta */
+/* As luzes andam pelo main.js (medindo o tamanho real de cada letra), para
+   funcionar igual em qualquer navegador e não parar com "reduzir movimento". */
+.letra__brilho, .letra__rastro, .letra__luz { stroke: #fff; stroke-dasharray: 0 1; }
+.letra__brilho { stroke-width: calc(8px * var(--k)); opacity: .12; }
+.letra__rastro { stroke-width: calc(1.4px * var(--k)); opacity: .35; }
+.letra__luz    { stroke-width: calc(2px * var(--k)); opacity: 1; }
+/* Carro 3D: o canvas fica por cima da foto e só aparece quando o modelo carrega */
+.carro-3d {
   grid-area: 1 / 1;
   align-self: end;
-  width: min(100%, 62rem);
-  height: auto;
-  margin-top: clamp(4rem, 13vw, 11rem);
+  position: relative;
+  width: min(100%, 66rem);
+  aspect-ratio: 2 / 1;
+  margin-top: clamp(4rem, 12vw, 9rem);
   animation: chegar 1.1s .25s cubic-bezier(.2, .7, .2, 1) both;
 }
+.carro-3d__foto, .carro-3d canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.carro-3d__foto { object-fit: contain; transition: opacity .6s ease; }
+.carro-3d canvas { opacity: 0; transition: opacity .6s ease; outline: none; }
+.carro-3d--pronto canvas { opacity: 1; }
+.carro-3d--pronto .carro-3d__foto { opacity: 0; }
+.carro-3d--falhou { cursor: default; }
+
+/* o espaço de cima é o mesmo de quando havia o ícone de girar: o texto não sobe para cima do carro */
+.carro-3d__painel { display: grid; justify-items: center; gap: .75rem; margin-top: 3.65rem; }
+.carro-3d__controles { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; }
+.carro-3d__estado { color: var(--cinza); font-size: .9rem; min-height: 1.4em; }
+/* botões que só aparecem quando alguém chega neles pelo teclado */
+.so-teclado:not(:focus-within) {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+/* botão que aparece em cima da porta ou do capô quando o mouse passa na peça */
+.peca-acao {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 30;
+  padding: .55rem 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(231 230 225 / .94);
+  color: var(--asfalto);
+  font: 600 .9rem/1 var(--texto);
+  box-shadow: 0 6px 18px rgb(0 0 0 / .45);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .15s ease;
+}
+.peca-acao.visivel { opacity: 1; pointer-events: auto; }
+.peca-acao:hover { background: #fff; }
+.peca-acao:focus-visible { outline: 2px solid var(--giz); outline-offset: 3px; }
+/* girar arrastando: a mão aberta em cima do carro, fechada ao arrastar.
+   No toque, arrastar para os lados gira; para cima e para baixo rola a página. */
+html.tem-3d .hero { touch-action: pan-y pinch-zoom; }
+html.sobre-carro body { cursor: grab; }
+html.sobre-peca body { cursor: pointer; }
+html.arrastando-carro, html.arrastando-carro body { cursor: grabbing; user-select: none; -webkit-user-select: none; }
+
+.botao--chip {
+  background: transparent;
+  color: var(--giz);
+  border: 1px solid var(--linha);
+  padding: .7rem 1.1rem;
+  font-size: .95rem;
+  border-radius: 999px;
+}
+.botao--chip:hover { background: var(--grafite); color: var(--giz); border-color: var(--cinza); }
+.botao--chip[aria-pressed="true"] { background: var(--giz); color: var(--asfalto); border-color: var(--giz); }
+.botao--chip:disabled { opacity: .45; cursor: progress; }
 .hero__texto { margin-top: 1rem; display: grid; justify-items: center; gap: 1rem; }
-.hero h1 { font-size: var(--t-3); letter-spacing: .01em; }
+/* texto só para leitores de tela */
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .hero__texto p { color: var(--cinza); font-size: var(--t-1); max-width: 30ch; }
 .hero .botao { margin-top: .75rem; }
 
@@ -126,7 +254,6 @@ a { color: inherit; }
   max-width: var(--max);
   margin: 0 auto;
   padding: clamp(3.5rem, 8vw, 6rem) var(--margem);
-  border-top: 1px solid var(--linha);
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 3rem 5rem;
@@ -135,58 +262,335 @@ a { color: inherit; }
 .motor h2 { font-size: var(--t-2); max-width: 19ch; }
 .motor__texto p { margin-top: 1.25rem; color: var(--cinza); max-width: 46ch; }
 
-.conta-giros__leitura { font-family: var(--titulo); font-weight: 600; font-size: 1.25rem; color: var(--cinza); }
+.conta-giros {
+  display: grid;
+  grid-template-columns: minmax(0, 22rem) 6.5rem;
+  align-items: end;
+  gap: 1.5rem 2rem;
+}
+.conta-giros__relogio { position: relative; }
+.conta-giros__mostrador { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 18px 30px rgb(0 0 0 / .5)); }
+/* Mostrador no estilo dos instrumentos de pista: aro escuro, escala fina,
+   anel vermelho largo com os números e centro preto com velocidade e marcha */
+.cg-fina line { stroke: #d24a3e; stroke-width: 1.6; }
+.cg-maior line { stroke: #d9dbde; stroke-width: 4.5; stroke-linecap: round; }
+.cg-limite { fill: none; stroke: #ff6a2b; stroke-width: 9; transition: stroke .15s, filter .15s; }
+.cg-num text {
+  font: 800 27px var(--titulo);
+  text-anchor: middle;
+  fill: #26282b;
+  stroke: rgb(255 255 255 / .85);
+  stroke-width: 1.4px;
+  paint-order: stroke;
+}
+.cg-letreiro path { fill: none; stroke: #c9ccd0; stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.cg-vel { font: 800 44px var(--titulo); fill: #fff; text-anchor: end; font-variant-numeric: tabular-nums; }
+.cg-vel-un { font: 600 13px var(--texto); fill: #fff; text-anchor: end; }
+.cg-prnd text { font: 700 11px var(--titulo); fill: #e7e6e1; text-anchor: middle; }
+.cg-prnd .cg-prnd-ativo { fill: var(--lanterna); }
+.cg-marcha { font: 800 38px var(--titulo); fill: #fff; }
+.cg-unidade { fill: #e7e6e1; font: 600 12px var(--texto); text-anchor: middle; }
+.cg-ponteiro {
+  transform-origin: 200px 200px;
+  transform: rotate(var(--giro, -108deg));
+  filter: drop-shadow(0 3px 3px rgb(0 0 0 / .55));
+}
+.cg-ponteiro__haste { fill: var(--lanterna); }
+.cg-ponteiro__brilho { stroke: rgb(255 255 255 / .75); stroke-width: 1; }
+/* no limite a faixa laranja acende, como a luz de troca de marcha */
+.conta-giros.no-limite .cg-limite { stroke: #ffa15e; filter: drop-shadow(0 0 6px #ff6a2b); }
+.conta-giros__leitura {
+  margin-top: .75rem;
+  text-align: center;
+  font-family: var(--titulo);
+  font-weight: 600;
+  font-size: 1rem;
+  color: var(--cinza);
+}
 .conta-giros__leitura output {
   font-weight: 800;
-  font-size: clamp(3.5rem, 2rem + 5vw, 5.5rem);
+  font-size: clamp(1.5rem, 1.2rem + 1vw, 1.9rem);
   color: var(--giz);
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
-.conta-giros__barra {
-  position: relative;
-  margin-top: 1rem;
-  height: 14px;
-  background:
-    linear-gradient(to right, transparent calc(87.5% - 1px), var(--lanterna) calc(87.5% - 1px)) ,
-    var(--grafite);
-  border-radius: 2px;
-  overflow: hidden;
+.conta-giros.no-limite .conta-giros__leitura output { color: var(--lanterna); }
+
+/* Botão do som do motor */
+.som {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  margin-top: 1.5rem;
+  padding: .55rem 1rem .55rem .8rem;
+  background: transparent;
+  color: var(--giz);
+  border: 1px solid rgb(231 230 225 / .3);
+  border-radius: 999px;
+  font: 500 .9rem var(--texto);
+  cursor: pointer;
 }
-.conta-giros__preenchido {
-  position: absolute; inset: 0;
-  background: var(--giz);
-  transform-origin: left;
-  transform: scaleX(0);
-}
-.conta-giros.no-limite .conta-giros__preenchido { background: var(--lanterna); }
-.conta-giros__escala {
-  list-style: none;
-  margin: .5rem 0 0;
+.som[hidden] { display: none; }
+.som:hover { background: var(--grafite); border-color: var(--cinza); }
+.som:focus-visible { outline: 2px solid var(--giz); outline-offset: 3px; }
+.som__icone { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.som__alto { fill: currentColor; }
+.som__mudo { display: none; }
+.som[aria-pressed="false"] { color: var(--cinza); }
+.som[aria-pressed="false"] .som__ondas { display: none; }
+.som[aria-pressed="false"] .som__mudo { display: inline; }
+
+/* Pedal de acelerador: afunda enquanto é segurado */
+.pedal {
+  display: grid;
+  justify-items: center;
+  gap: .6rem;
   padding: 0;
-  display: flex;
-  justify-content: space-between;
-  font-family: var(--titulo);
-  font-weight: 600;
+  background: none;
+  border: 0;
   color: var(--cinza);
-  font-size: .95rem;
+  font: 500 .9rem var(--texto);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  -webkit-touch-callout: none;
 }
-.conta-giros__escala li:last-child { color: var(--lanterna); }
-.conta-giros .botao { margin-top: 2rem; }
+.pedal svg {
+  width: 100%;
+  height: auto;
+  transform-origin: 50% 100%;
+  transition: transform .12s ease-out, filter .12s ease-out;
+  filter: drop-shadow(0 10px 12px rgb(0 0 0 / .55));
+}
+.pedal__haste { fill: #141516; }
+.pedal__base { stroke: #6b7076; stroke-width: 1.5; }
+.pedal__frisos line { stroke: #121314; stroke-width: 3; stroke-linecap: round; }
+.pedal:hover .pedal__base { stroke: var(--giz); }
+.pedal.ativo svg { transform: perspective(300px) rotateX(28deg); filter: drop-shadow(0 3px 4px rgb(0 0 0 / .6)); }
+.pedal.ativo .pedal__rotulo { color: var(--giz); }
+.pedal:focus-visible { outline: 2px solid var(--giz); outline-offset: 6px; border-radius: 6px; }
 
 /* Pista ---------------------------------------------------------------- */
 .pista {
   max-width: var(--max);
   margin: 0 auto;
   padding: clamp(3.5rem, 8vw, 6rem) var(--margem);
-  border-top: 1px solid var(--linha);
 }
 .pista h2 { font-size: var(--t-2); }
 .detalhes { margin: 2.5rem 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5rem; }
 .detalhes div { border-top: 2px solid var(--giz); padding-top: 1.1rem; }
 .detalhes dt { font-family: var(--titulo); font-weight: 600; font-size: var(--t-1); }
 .detalhes dd { margin: .5rem 0 0; color: var(--cinza); }
-.fonte { margin-top: 2.5rem; font-size: .85rem; color: var(--cinza); }
+
+/* Ao volante (cockpit) --------------------------------------------------- */
+.cockpit {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: clamp(3.5rem, 8vw, 6rem) var(--margem);
+}
+.cockpit h2 { font-size: var(--t-2); }
+.cockpit__intro { margin-top: .9rem; color: var(--cinza); max-width: 34ch; }
+/* pedal pequeno do cockpit, com o texto ao lado */
+.pedal--linha { margin-top: 2rem; grid-auto-flow: column; justify-content: start; align-items: center; gap: 1rem; text-align: left; }
+.pedal--linha svg { width: 2.6rem; }
+
+/* Peça por peça: texto preso na tela, câmera do carro vai até cada peça --- */
+.pecas { position: relative; }
+.pecas__palco {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: grid;
+  align-items: center;
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 4.5rem var(--margem) 2rem;
+}
+.pecas__dentro { max-width: 30rem; }
+.pecas h2 { font-size: var(--t-2); }
+.pecas__lista { list-style: none; margin: 2rem 0 0; padding: 0; display: grid; }
+/* todas as peças ocupam a mesma célula; a imagem recortada da peça ativa
+   abre espaço em cima do texto */
+.peca {
+  grid-area: 1 / 1;
+  opacity: 0;
+  transform: translateY(.75rem);
+  transition: opacity .35s ease, transform .35s ease;
+}
+.peca.ativa { opacity: 1; transform: none; }
+.peca h3 { font-size: var(--t-1); font-weight: 600; border-top: 2px solid var(--giz); padding-top: 1.1rem; }
+/* a peça recortada entra deslizando um pouco quando o marco dela chega; o
+   espaço dela só se abre na peça ativa, então o painel cresce e encolhe macio */
+.peca__foto {
+  margin: 0;
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height .6s cubic-bezier(.2, .7, .2, 1), margin-bottom .6s cubic-bezier(.2, .7, .2, 1);
+}
+/* em telas baixas a imagem encolhe para o painel inteiro caber na tela */
+.peca.ativa .peca__foto { max-height: min(16.5rem, 30vh, 100vh - 32rem); margin-bottom: .9rem; }
+.peca__foto img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: min(16.5rem, 30vh, 100vh - 32rem);
+  object-fit: contain;
+  opacity: 0;
+  transform: translateX(1.5rem) scale(.97);
+  transition: opacity .6s ease .1s, transform .8s cubic-bezier(.2, .7, .2, 1) .1s;
+}
+.peca.ativa .peca__foto img { opacity: 1; transform: none; }
+/* peça em pé ou redonda (não tão larga) ganha um pouco mais de altura */
+.peca.ativa .peca__foto--alta { max-height: min(20rem, 34vh, 100vh - 32rem); }
+.peca__foto--alta img { max-height: min(20rem, 34vh, 100vh - 32rem); }
+.peca p { margin-top: .5rem; color: var(--cinza); }
+/* quanto da seção já passou: um traço por peça */
+.pecas__progresso { display: flex; gap: .4rem; margin-top: 1.75rem; }
+.pecas__progresso span { flex: 1; height: 2px; background: var(--linha); transition: background-color .35s; }
+.pecas__progresso span.feito { background: var(--giz); }
+/* os marcos não aparecem: só dão o tamanho da rolagem e as paradas da câmera */
+/* começam e terminam com o texto já preso na tela: o primeiro marco fica no
+   meio da tela quando a seção encosta no topo, e o último antes de ela soltar */
+.pecas__marcos {
+  --marco: 90vh;
+  margin-top: calc(-100vh + 50vh - var(--marco) / 2);
+  padding-bottom: calc(50vh - var(--marco) / 2);
+  visibility: hidden;
+  pointer-events: none;
+}
+.pecas__marcos > div { height: var(--marco); }
+@media (min-width: 860px) {
+  /* a câmera chega perto das peças: o texto ganha um painel fosco por cima do carro */
+  .tem-3d .pecas__dentro {
+    justify-self: end;
+    padding: 1.75rem 2rem 1.5rem;
+    border-radius: 6px;
+    background: rgb(22 23 25 / .72);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+  }
+}
+@media (max-width: 859px) {
+  .pecas__palco { align-items: end; padding: 4rem var(--margem) 1rem; }
+  .tem-3d .pecas__dentro { background: rgb(26 28 30 / .9); border-radius: 6px; padding: 1rem 1.1rem; }
+  .pecas h2 { font-size: 1.45rem; }
+  .pecas__lista { margin-top: 1rem; }
+  .peca h3 { padding-top: .8rem; }
+  .peca.ativa .peca__foto { max-height: 19vh; margin-bottom: .5rem; }
+  .peca__foto img { max-height: 19vh; }
+  .peca.ativa .peca__foto--alta { max-height: 22vh; }
+  .peca__foto--alta img { max-height: 22vh; }
+  .peca p { font-size: .95rem; line-height: 1.5; }
+  .pecas__progresso { margin-top: 1rem; }
+  .pecas__marcos { --marco: 80vh; }
+}
+
+/* Monte o seu: painel de cores preso na tela, carro 3D ao lado ---------- */
+.monte { position: relative; }
+.monte__palco {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: grid;
+  align-items: center;
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 4.5rem var(--margem) 2rem;
+}
+.monte__painel { max-width: 26.5rem; }
+.monte h2 { font-size: var(--t-2); }
+.monte__grupo { margin: 1.6rem 0 0; padding: 0; border: 0; min-width: 0; }
+.monte__grupo legend { padding: 0; font-family: var(--titulo); font-weight: 600; font-size: 1.05rem; }
+.cores { display: flex; flex-wrap: wrap; gap: .4rem .25rem; margin-top: .7rem; }
+.cor {
+  display: grid;
+  justify-items: center;
+  gap: .4rem;
+  width: 3.5rem;
+  cursor: pointer;
+  position: relative;
+}
+/* o rádio continua lá para o teclado e o leitor de tela; a amostra é o que se vê */
+.cor input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.cor__amostra {
+  width: 2.3rem;
+  height: 2.3rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgb(255 255 255 / .28), transparent 55%), var(--cor);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .16), 0 3px 8px rgb(0 0 0 / .45);
+  outline: 2px solid transparent;
+  outline-offset: 3px;
+  transition: outline-color .15s, transform .15s;
+}
+.cor__nome { font-size: .8rem; color: var(--cinza); }
+.cor:hover .cor__amostra { transform: scale(1.06); }
+.cor input:checked + .cor__amostra { outline-color: var(--giz); }
+.cor input:checked ~ .cor__nome { color: var(--giz); }
+.cor input:focus-visible + .cor__amostra { outline: 2px dashed var(--giz); }
+.monte__resumo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem 1rem;
+  margin-top: 1.75rem;
+  padding-top: 1.1rem;
+  border-top: 2px solid var(--giz);
+}
+.monte__resumo p { color: var(--giz); font-family: var(--titulo); font-weight: 600; font-size: 1.05rem; max-width: 22ch; }
+.monte__acoes { display: flex; flex-wrap: wrap; gap: .5rem; }
+.monte__acoes [hidden] { display: none; }
+.monte__sem3d { margin-top: 1rem; color: var(--cinza); }
+.tem-3d .monte__sem3d { display: none; }
+html:not(.tem-3d) .monte__grupo, html:not(.tem-3d) .monte__resumo { display: none; }
+/* os marcos não aparecem: seguram a câmera na seção enquanto o painel está preso */
+.monte__marcos {
+  --marco: 60vh;
+  margin-top: calc(-100vh + 50vh - var(--marco) / 2);
+  padding-bottom: calc(50vh - var(--marco) / 2);
+  visibility: hidden;
+  pointer-events: none;
+}
+.monte__marcos > div { height: var(--marco); }
+@media (min-width: 860px) {
+  .tem-3d .monte__painel {
+    justify-self: end;
+    padding: 1.75rem 2rem 1.6rem;
+    border-radius: 6px;
+    background: rgb(22 23 25 / .72);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+  }
+}
+@media (max-width: 859px) {
+  .monte__palco { align-items: end; padding: 4rem var(--margem) 1rem; }
+  .tem-3d .monte__painel { max-width: none; background: rgb(26 28 30 / .9); border-radius: 6px; padding: 1rem 1.1rem; }
+  .monte h2 { font-size: 1.45rem; }
+  .monte__grupo { margin-top: .6rem; }
+  .monte__grupo legend { font-size: .95rem; }
+  .cores { margin-top: .45rem; gap: .3rem .05rem; }
+  .cor { width: 3.1rem; gap: .25rem; }
+  .cor__amostra { width: 1.9rem; height: 1.9rem; }
+  .cor__nome { font-size: .72rem; }
+  .monte__resumo { margin-top: .7rem; padding-top: .6rem; gap: .5rem .75rem; }
+  .monte__resumo p { font-size: .95rem; }
+  .monte__acoes .botao--chip { padding: .5rem .85rem; font-size: .85rem; }
+  .monte__marcos { --marco: 50vh; }
+}
+
+/* Foto da configuração */
+.foto {
+  width: min(56rem, calc(100vw - 2rem));
+  padding: 0;
+  border: 1px solid var(--linha);
+  border-radius: 8px;
+  background: var(--grafite);
+  color: var(--giz);
+}
+.foto::backdrop { background: rgb(10 11 12 / .78); }
+.foto img { display: block; width: 100%; height: auto; }
+.foto__acoes { display: flex; flex-wrap: wrap; gap: .75rem; padding: 1rem; }
 
 /* Test drive ----------------------------------------------------------- */
 .test-drive { background: var(--grafite); padding: clamp(3.5rem, 8vw, 6rem) var(--margem); }
@@ -222,6 +626,111 @@ a { color: inherit; }
   padding: 2rem var(--margem) 3rem;
   font-size: .85rem;
   color: var(--cinza);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .5rem 1.5rem;
+}
+/* "Créditos": discreto no rodapé, abre os detalhes por baixo */
+.creditos summary {
+  cursor: pointer;
+  list-style: none;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+  text-decoration-color: var(--linha);
+}
+.creditos summary::-webkit-details-marker { display: none; }
+.creditos summary:hover { color: var(--giz); }
+.creditos[open] { flex-basis: 100%; }
+.creditos__texto { display: grid; gap: .5rem; margin-top: .75rem; max-width: 70ch; }
+
+/* Abertura de cinema ------------------------------------------------------
+   Tela preta enquanto o carro carrega. O carro3d.js assume (--viva), acende
+   os faróis e as luzes e clareia a cortina. Sem JavaScript ela nem aparece
+   (noscript no index.html); se o código 3D não rodar, o main.js a tira. */
+.abertura {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: #000;
+}
+.abertura--clara { opacity: 0; pointer-events: none; transition: opacity 1.3s ease; }
+.abertura--sai { opacity: 0; pointer-events: none; transition: opacity .45s ease; }
+/* enquanto carrega: um fio de luz correndo numa linha fina */
+.abertura__carga {
+  position: absolute;
+  left: 50%;
+  bottom: 22%;
+  width: 9rem;
+  height: 1px;
+  margin-left: -4.5rem;
+  overflow: hidden;
+  background: rgb(231 230 225 / .1);
+  transition: opacity .4s ease;
+}
+.abertura__carga::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 35%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / .75), transparent);
+  animation: abertura-carga 1.4s ease-in-out infinite;
+}
+@keyframes abertura-carga { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
+.abertura--carregou .abertura__carga { opacity: 0; }
+/* durante a abertura o carro fica por cima da cortina e o resto da página espera */
+.abrindo .palco-3d { z-index: 21; }
+.abrindo .aviso, .abrindo .topo, .abrindo .hero__letreiro,
+.abrindo .carro-3d__painel, .abrindo .hero__texto { opacity: 0; animation: none; }
+.abriu .aviso, .abriu .topo { animation: abertura-texto 1s ease both; }
+.abriu .hero__letreiro { animation: abertura-texto 1.6s ease .15s both; }
+.abriu .hero__texto { animation: abertura-texto 1s ease .3s both; }
+.abriu .carro-3d__painel { animation: abertura-texto 1s ease .45s both; }
+@keyframes abertura-texto { from { opacity: 0; } }
+/* com "reduzir movimento" a abertura vira só luz: sem piscar e sem câmera andando,
+   mas a cortina ainda clareia devagar (um esmaecer, não um movimento) */
+@media (prefers-reduced-motion: reduce) {
+  .abertura.abertura--clara { transition: opacity 1.3s ease !important; }
+  .abertura.abertura--sai { transition: opacity .45s ease !important; }
+}
+
+/* Carro fixo ao fundo: entra quando o modelo 3D carrega (html.tem-3d) ----- */
+.palco-3d { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.palco-3d canvas { display: block; width: 100%; height: 100%; }
+.aviso, .topo, .hero, .motor, .pista, .cockpit, .test-drive, .rodape { position: relative; }
+.tem-3d .hero__letreiro { position: relative; z-index: -1; }
+.tem-3d .carro-3d__foto { visibility: hidden; }
+
+@media (min-width: 860px) {
+  .tem-3d .motor,
+  .tem-3d .pista,
+  .tem-3d .test-drive { min-height: 100vh; align-content: center; }
+  .tem-3d .motor { grid-template-columns: minmax(0, 30rem); gap: 3rem; }
+  .tem-3d .pista { display: grid; }
+  .tem-3d .pista__dentro { justify-self: end; max-width: 30rem; }
+  /* dentro do carro a imagem é cheia: o texto fica à esquerda, num véu escuro */
+  .tem-3d .cockpit { min-height: 100vh; display: grid; align-content: center; }
+  .tem-3d .cockpit__dentro {
+    max-width: 26rem;
+    padding: 2rem 2rem 2.25rem;
+    margin-left: -2rem;
+    background: radial-gradient(ellipse at 30% 50%, rgb(16 17 19 / .78), rgb(16 17 19 / .55) 70%, transparent);
+    border-radius: 8px;
+  }
+  .tem-3d .detalhes { grid-template-columns: 1fr; gap: 1.75rem; }
+  .tem-3d .test-drive { background: none; display: grid; }
+  .tem-3d .test-drive__dentro { width: 100%; }
+  .tem-3d #form-td { grid-template-columns: minmax(0, 24rem); }
+  .tem-3d #form-td .botao { justify-self: start; }
+}
+@media (max-width: 859px) {
+  /* no celular o carro ocupa a metade de cima e o texto passa num painel por baixo */
+  .tem-3d .motor, .tem-3d .pista, .tem-3d .cockpit, .tem-3d .test-drive { padding-top: 58vh; background: none; }
+  .tem-3d .motor > *, .tem-3d .pista__dentro, .tem-3d .cockpit__dentro, .tem-3d .test-drive__dentro {
+    background: rgb(26 28 30 / .9);
+    border-radius: 6px;
+    padding: 1.25rem;
+  }
 }
 
 /* Responsivo ------------------------------------------------------------ */
@@ -233,9 +742,140 @@ a { color: inherit; }
 }
 @media (max-width: 560px) {
   .topo nav a:not(.botao) { display: none; }
+  .conta-giros { grid-template-columns: minmax(0, 1fr) 5rem; gap: 1rem; }
+  .carro-3d { aspect-ratio: 4 / 3; margin-top: 5rem; }
+  .carro-3d__controles { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .botao--chip { padding: .7rem .5rem; font-size: .9rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* Engenharia: o palco fica preso na tela enquanto a seção rola ------------ */
+.palco-3d { transition: opacity .25s linear; }
+.engenharia {
+  position: relative;
+  z-index: 1;
+  height: 400vh;
+}
+.engenharia__palco {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 2rem;
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 4.5rem var(--margem) 2rem;
+}
+.motor-3d { position: relative; height: min(70vh, 40rem); }
+.motor-3d canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+  /* bordas esfumadas: a poça de luz do chão não mostra o limite do quadro */
+  -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 68%, transparent 100%);
+  mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 68%, transparent 100%);
+}
+.motor-3d__foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.motor-3d--pronto .motor-3d__foto { visibility: hidden; }
+.engenharia h2 { font-size: var(--t-2); }
+.engenharia__nota { margin-top: .75rem; color: var(--cinza); font-size: .95rem; max-width: 40ch; }
+.etapas { list-style: none; margin: 2rem 0 0; padding: 0; display: grid; }
+.etapa {
+  grid-area: 1 / 1;
+  border-left: 2px solid var(--linha);
+  padding-left: 1.25rem;
+  opacity: 0;
+  transform: translateY(.75rem);
+  transition: opacity .35s ease, transform .35s ease;
+}
+.etapa.ativa { opacity: 1; transform: none; border-left-color: var(--giz); }
+.etapa h3 { font-size: var(--t-1); }
+.etapa p { margin-top: .5rem; color: var(--cinza); max-width: 40ch; }
+
+@media (max-width: 859px) {
+  .engenharia { height: 360vh; }
+  .engenharia__palco {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) auto;
+    align-items: stretch;
+    gap: .5rem;
+    padding: 4rem var(--margem) 1.5rem;
+  }
+  .motor-3d { height: auto; min-height: 0; }
+  .etapas { margin-top: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .etapa, .palco-3d { transition: none; }
+}
+
+/* Estúdio fotográfico atrás do carro ----------------------------------------
+   Parede em degradê que clareia no alto à direita, chão de epóxi fosco um pouco
+   mais claro e uma curva sem emenda entre os dois (fundo infinito). O carro3d.js
+   move o horizonte (--horizonte) e a luz (--luz-x) junto com a câmera. */
+.estudio {
+  --horizonte: 62vh;
+  --luz-x: 60vw;
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  /* parede: escura à esquerda e no alto, clareando onde bate o softbox, e um
+     pouco mais escura logo acima da curva do chão, como na foto de estúdio */
+  background:
+    radial-gradient(ellipse 44vw 52vh at var(--luz-x) calc(var(--horizonte) - 30vh), rgb(128 133 143 / .34), transparent 70%),
+    linear-gradient(to bottom,
+      #0d0e10 0,
+      #141518 calc(var(--horizonte) - 50vh),
+      #1d1f22 calc(var(--horizonte) - 12vh),
+      #191b1e var(--horizonte));
+  transition: opacity .25s linear;
+}
+/* chão de epóxi fosco: mais claro que a parede, com a luz caindo atrás do
+   carro e escurecendo perto de quem olha. A borda de cima é a curva do fundo
+   infinito: uma passagem curta e suave, sem linha. */
+.estudio::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--horizonte) - 1.6vh);
+  bottom: 0;
+  background:
+    radial-gradient(ellipse 50vw 24vh at var(--luz-x) 5vh, rgb(150 155 163 / .18), transparent 70%),
+    linear-gradient(to bottom, #2a2c30 0, #36383c 3.5vh, #323438 18vh, #282a2e 48vh, #1e2023 95vh);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 3.2vh);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 3.2vh);
+}
+/* grão fino de piso e parede pintada (também evita faixas no degradê escuro) */
+.estudio::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: .07;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.2 -.35'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+html:not(.tem-3d) .estudio { display: none; }
+/* o chão do estúdio é mais claro que a página: uma sombra larga e escura
+   atrás dos textos mantém a leitura sobre ele */
+.tem-3d .hero p, .tem-3d .motor p, .tem-3d .motor h2, .tem-3d .pista p, .tem-3d .pista h2, .tem-3d .pista h3,
+.tem-3d .cockpit h2, .tem-3d .cockpit p, .tem-3d .cockpit dt, .tem-3d .cockpit dd,
+.tem-3d .test-drive p, .tem-3d .test-drive h2, .tem-3d .test-drive label, .tem-3d .pecas h2, .tem-3d .peca h3, .tem-3d .pecas p,
+.tem-3d .monte h2, .tem-3d .monte legend, .tem-3d .monte p {
+  text-shadow: 0 0 .9em rgb(16 17 19 / .85), 0 0 .3em rgb(16 17 19 / .6);
+}
+@media (prefers-reduced-motion: reduce) {
+  .estudio { transition: none; }
+}
+
+/* Vinheta suave nas bordas do palco do carro, como numa lente de cinema */
+.palco-3d::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 55%, rgb(10 11 12 / .45) 100%);
+  pointer-events: none;
 }
