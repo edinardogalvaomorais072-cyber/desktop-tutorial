@@ -1,14 +1,14 @@
 // Motor 3D da seção "Por dentro do boxer".
 // A seção é alta e o palco fica preso na tela: conforme a página rola, o motor
 // gira e se desmonta em etapas (lados, tampa, escape), e o texto da etapa muda.
-// O motor em si é desenhado em motor-boxer.js.
 import {
   WebGLRenderer, Scene, PerspectiveCamera, PMREMGenerator, DirectionalLight,
   ACESFilmicToneMapping, SRGBColorSpace, Vector3, Clock, Color, Mesh, PlaneGeometry,
   ShadowMaterial, MeshBasicMaterial, PCFSoftShadowMap, Box3,
 } from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { montarEstudio, manchaSuave } from "./luz.js";
-import { criarMotor } from "./motor-boxer.js";
 
 const secao = document.getElementById("engenharia");
 const lugar = document.getElementById("motor-3d");
@@ -22,9 +22,6 @@ const PECAS = {
   Tampa:              { para: [0, 0.34, 0],  de: 0.47, ate: 0.67 },
   Escape:             { para: [0, 0, -0.42], de: 0.72, ate: 0.9 },
 };
-
-// de onde a câmera olha no começo da seção (rad em volta do eixo y): -x e -z
-const ANGULO_INICIAL = Math.PI * 1.27;
 
 // Luz de cada etapa do texto, misturada conforme a rolagem.
 // chave: de onde vem a luz que faz a sombra; contra: recorte atrás do motor
@@ -118,11 +115,6 @@ function iniciar() {
   const relogio = new Clock();
   let quadro = null;
   const pedir = () => { if (!quadro) quadro = requestAnimationFrame(desenhar); };
-  // Pistões e correia trabalham sem parar enquanto o motor está na tela
-  // (com "reduzir movimento", ficam parados).
-  const GIRO = 4.5; // rad/s do virabrequim: devagar, para dar para acompanhar
-  let giro = 0, naTela = false;
-  new IntersectionObserver(([e]) => { naTela = e.isIntersecting; if (naTela) { relogio.getDelta(); pedir(); } }).observe(lugar);
 
   function enquadrar() {
     const w = lugar.clientWidth, h = lugar.clientHeight;
@@ -133,9 +125,10 @@ function iniciar() {
     pedir();
   }
 
-  // o motor é montado aqui mesmo (motor-boxer.js), sem arquivo para baixar
-  const pronto = () => {
-    raiz = criarMotor({ celular });
+  const loader = new GLTFLoader();
+  loader.setMeshoptDecoder(MeshoptDecoder);
+  const pronto = (gltf) => {
+    raiz = gltf.scene;
     cena.add(raiz);
     raiz.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     const base = new Box3().setFromObject(raiz).min.y;
@@ -150,7 +143,13 @@ function iniciar() {
     lugar.classList.add("motor-3d--pronto");
     enquadrar();
   };
-  pronto();
+  // A prévia não serve arquivos .glb: lá o motor vem embutido num .js.
+  if (window.MOTOR_GLB_B64) {
+    const bin = Uint8Array.from(atob(window.MOTOR_GLB_B64), (c) => c.charCodeAt(0));
+    loader.parse(bin.buffer, "", pronto, () => {});
+  } else {
+    loader.load(lugar.dataset.modelo, pronto, undefined, () => {});
+  }
 
   const suave = (t) => t * t * (3 - 2 * t);
   const faixa = (p, de, ate) => suave(Math.min(1, Math.max(0, (p - de) / (ate - de))));
@@ -162,8 +161,6 @@ function iniciar() {
     const k = calmo.matches ? 1 : 1 - Math.exp(-dt * 6);
     pAtual += (pMeta - pAtual) * k;
     const p = pAtual;
-    const trabalhando = naTela && !calmo.matches && raiz?.userData.girar;
-    if (trabalhando) { giro += dt * GIRO; raiz.userData.girar(giro); }
 
     for (const nome in grupos) {
       const { obj, base } = grupos[nome];
@@ -174,16 +171,14 @@ function iniciar() {
 
     // A câmera dá meia volta ao redor do motor durante a seção e se afasta
     // um pouco quando ele está aberto.
-    // Começa como na foto de referência: de cima, três quartos pela frente do
-    // motor (polias embaixo, câmbio à direita) e dá a volta pelo lado da frente.
-    const angulo = ANGULO_INICIAL - p * Math.PI * 0.9;
+    const angulo = 0.75 + p * Math.PI * 0.9;
     const aberto = faixa(p, 0.22, 0.9);
     // distância para o motor (e as peças abertas) caber na largura e na altura
     const meiaV = (camera.fov * Math.PI) / 360;
     const meiaH = Math.atan(Math.tan(meiaV) * camera.aspect);
     const raio = 0.74 + aberto * 0.3;
     const dist = raio / Math.sin(Math.min(meiaV, meiaH));
-    const altura = dist * Math.tan(0.62 - Math.sin(p * Math.PI) * 0.22); // ~35° de cima na apresentação
+    const altura = 0.9 + Math.sin(p * Math.PI) * 0.5;
     camera.position.set(Math.sin(angulo) * dist, alvo.y + altura, Math.cos(angulo) * dist);
     camera.lookAt(alvo);
 
@@ -210,7 +205,7 @@ function iniciar() {
     const sombraAgora = p.toFixed(4);
     if (sombraAgora !== sombraAntes) { renderer.shadowMap.needsUpdate = true; sombraAntes = sombraAgora; }
     renderer.render(cena, camera);
-    if (Math.abs(pMeta - pAtual) > 1e-4 || trabalhando) pedir();
+    if (Math.abs(pMeta - pAtual) > 1e-4) pedir();
   }
 
   window.addEventListener("scroll", pedir, { passive: true });
