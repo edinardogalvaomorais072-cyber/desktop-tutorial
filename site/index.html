@@ -3,10 +3,166 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Desktop Tutorial</title>
+  <title>911 GT3 RS: estudo conceitual não oficial</title>
+  <meta name="description" content="Landing page conceitual sobre o 911 GT3 RS, feita como estudo de design. Não é um site oficial e não tem ligação com a Porsche.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <h1>Em construção</h1>
-  <p>Este site é publicado automaticamente a partir da branch main.</p>
+  <a class="skip" href="#conteudo">Pular para o conteúdo</a>
+
+  <p class="aviso" role="note">Estudo de design feito para portfólio. Não é um site oficial e não tem ligação com a Porsche AG.</p>
+
+  <header class="topo">
+    <a class="marca" href="#">GT3 RS <span>estudo</span></a>
+    <nav aria-label="Principal">
+      <a href="#motor">Motor</a>
+      <a href="#pista">Pista</a>
+      <a class="botao botao--pequeno" href="#test-drive">Agendar test drive</a>
+    </nav>
+  </header>
+
+  <main id="conteudo">
+    <section class="hero" aria-labelledby="titulo">
+      <p class="hero__numero" aria-hidden="true">911</p>
+
+      <svg class="carro" viewBox="0 0 1000 380" role="img" aria-labelledby="carro-desc">
+        <title id="carro-desc">Ilustração de perfil de um cupê esportivo grafite com asa traseira alta</title>
+        <defs>
+          <linearGradient id="pintura" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#4a4e53"/>
+            <stop offset=".45" stop-color="#2f3235"/>
+            <stop offset="1" stop-color="#1d1f21"/>
+          </linearGradient>
+          <linearGradient id="vidro" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#3b4046"/>
+            <stop offset="1" stop-color="#121416"/>
+          </linearGradient>
+          <radialGradient id="sombra" cx=".5" cy=".5" r=".5">
+            <stop offset="0" stop-color="#000" stop-opacity=".7"/>
+            <stop offset="1" stop-color="#000" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+
+        <ellipse cx="505" cy="328" rx="470" ry="26" fill="url(#sombra)"/>
+
+        <!-- asa traseira (pescoço de cisne) -->
+        <g fill="#25282b">
+          <path d="M842 206 L872 140 L884 140 L858 210 Z"/>
+          <path d="M888 214 L910 140 L922 140 L904 218 Z"/>
+          <path d="M818 128 C860 120 920 114 966 112 L968 130 C924 133 866 140 822 146 Z"/>
+          <path d="M958 104 L972 104 L974 142 L960 142 Z" fill="#1b1d1f"/>
+        </g>
+
+        <!-- carroceria -->
+        <path fill="url(#pintura)" d="M58 300 L60 274 C62 252 80 240 112 234 C172 222 232 206 300 200 C340 196 370 192 396 186 C440 142 486 112 560 106 C640 102 702 122 772 166 C832 200 882 212 926 224 C946 230 954 250 952 272 L950 300 L836 300 A76 76 0 0 0 684 300 L294 300 A78 78 0 0 0 138 300 Z"/>
+
+        <!-- brilho do ombro -->
+        <path d="M300 214 C420 206 560 204 700 196 C780 192 860 214 930 236" fill="none" stroke="#6b7076" stroke-width="2" opacity=".55"/>
+
+        <!-- vidros -->
+        <path fill="url(#vidro)" d="M412 184 C452 146 494 124 560 118 C590 117 606 118 612 119 L614 184 Z"/>
+        <path fill="url(#vidro)" d="M626 120 C664 126 690 140 716 166 L718 184 L628 184 Z"/>
+
+        <!-- detalhes -->
+        <path d="M470 200 L470 290" stroke="#1a1c1e" stroke-width="2"/>
+        <path d="M620 192 L640 192" stroke="#6b7076" stroke-width="3" stroke-linecap="round"/>
+        <path d="M670 212 C690 206 712 206 730 214 L722 246 C706 240 690 240 676 244 Z" fill="#141617"/>
+        <path d="M206 212 L262 206 M210 220 L264 214 M214 228 L266 222" stroke="#141617" stroke-width="4" stroke-linecap="round"/>
+        <ellipse cx="114" cy="246" rx="20" ry="11" fill="#cfd3d6" opacity=".85"/>
+        <path d="M930 236 L950 240 L950 248 L928 245 Z" fill="#d8322a"/>
+        <path d="M294 296 L684 296" stroke="#141617" stroke-width="10"/>
+
+        <!-- rodas -->
+        <g transform="translate(216 300)">
+          <circle r="64" fill="#0f1011"/>
+          <circle r="46" fill="#1c1e20" stroke="#3a3e42" stroke-width="3"/>
+          <circle r="34" fill="none" stroke="#2e3134" stroke-width="18" stroke-dasharray="7 7.2"/>
+          <circle r="9" fill="#5a5f64"/>
+        </g>
+        <g transform="translate(760 300)">
+          <circle r="66" fill="#0f1011"/>
+          <circle r="47" fill="#1c1e20" stroke="#3a3e42" stroke-width="3"/>
+          <circle r="35" fill="none" stroke="#2e3134" stroke-width="18" stroke-dasharray="7 7.3"/>
+          <circle r="9" fill="#5a5f64"/>
+        </g>
+      </svg>
+
+      <div class="hero__texto">
+        <h1 id="titulo">GT3 RS</h1>
+        <p>Um 911 feito para a pista que também tem placa.</p>
+        <a class="botao" href="#test-drive">Agendar test drive</a>
+      </div>
+    </section>
+
+    <section class="motor" id="motor" aria-labelledby="motor-titulo">
+      <div class="motor__texto">
+        <h2 id="motor-titulo">Seis cilindros, aspirado, até 9.000 rpm.</h2>
+        <p>Sem turbo. O motor boxer de 4,0 litros fica atrás do eixo traseiro, entrega 525 cv e só pede troca de marcha perto de nove mil giros. Segure o botão para sentir a subida.</p>
+      </div>
+
+      <div class="conta-giros">
+        <p class="conta-giros__leitura"><output id="rpm">1.000</output> rpm</p>
+        <div class="conta-giros__barra" aria-hidden="true">
+          <div class="conta-giros__preenchido" id="barra"></div>
+        </div>
+        <ol class="conta-giros__escala" aria-hidden="true">
+          <li>1</li><li>2</li><li>3</li><li>4</li><li>5</li><li>6</li><li>7</li><li>8</li><li>9</li>
+        </ol>
+        <button class="botao botao--contorno" id="acelerar" type="button">Segure para acelerar</button>
+      </div>
+    </section>
+
+    <section class="pista" id="pista" aria-labelledby="pista-titulo">
+      <h2 id="pista-titulo">Pensado volta a volta</h2>
+      <dl class="detalhes">
+        <div>
+          <dt>Asa traseira ajustável</dt>
+          <dd>Na reta, a asa se abre com um botão no volante e corta o arrasto. Na curva, volta a empurrar o carro contra o chão: até 860 kg de pressão a 285 km/h.</dd>
+        </div>
+        <div>
+          <dt>Ajustes no volante</dt>
+          <dd>Amortecedores, diferencial e controle de tração mudam por botões giratórios, sem tirar as mãos da direção.</dd>
+        </div>
+        <div>
+          <dt>Números de pista</dt>
+          <dd>De 0 a 100 km/h em 3,2 segundos e velocidade máxima de 296 km/h.</dd>
+        </div>
+      </dl>
+      <p class="fonte">Dados do lançamento do modelo em 2022, segundo o <a href="https://newsroom.porsche.com/en/2022/products/porsche-911-gt3-rs-world-premiere-29177.html">comunicado de imprensa do fabricante</a>.</p>
+    </section>
+
+    <section class="test-drive" id="test-drive" aria-labelledby="td-titulo">
+      <div class="test-drive__dentro">
+        <h2 id="td-titulo">Agendar test drive</h2>
+        <p>Formulário de demonstração: nada é enviado.</p>
+
+        <form id="form-td" novalidate>
+          <div class="campo">
+            <label for="nome">Seu nome</label>
+            <input id="nome" name="nome" type="text" autocomplete="name" required>
+          </div>
+          <div class="campo">
+            <label for="cidade">Cidade</label>
+            <input id="cidade" name="cidade" type="text" autocomplete="address-level2" required>
+          </div>
+          <div class="campo">
+            <label for="data">Data preferida</label>
+            <input id="data" name="data" type="date" required>
+          </div>
+          <button class="botao" type="submit">Agendar test drive</button>
+          <p class="form-msg" id="form-msg" role="status"></p>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <p>Projeto conceitual de estudo, sem fins comerciais. Porsche, 911 e GT3 RS são marcas da Porsche AG. A ilustração do carro foi desenhada para este estudo.</p>
+  </footer>
+
+  <script src="js/main.js"></script>
 </body>
 </html>

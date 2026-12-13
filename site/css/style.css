@@ -1,0 +1,241 @@
+/* Tokens ------------------------------------------------------------ */
+:root {
+  --asfalto: #1A1C1E;   /* fundo */
+  --grafite: #26292C;   /* superfícies */
+  --sombra-911: #2E3135;/* o "911" gigante */
+  --linha: #3A3E42;
+  --cinza: #9A9EA3;     /* texto secundário */
+  --giz: #E7E6E1;       /* texto principal */
+  --lanterna: #E0352B;  /* só para a faixa vermelha do conta-giros e erros */
+
+  --titulo: "Barlow Semi Condensed", "Arial Narrow", sans-serif;
+  --texto: "Barlow", system-ui, sans-serif;
+
+  --t-0: 1.0625rem;
+  --t-1: 1.33rem;
+  --t-2: clamp(1.8rem, 1.2rem + 2.4vw, 2.6rem);
+  --t-3: clamp(3rem, 1.5rem + 6vw, 5.5rem);
+
+  --margem: clamp(1.25rem, 5vw, 4rem);
+  --max: 72rem;
+}
+
+/* Base -------------------------------------------------------------- */
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--asfalto);
+  color: var(--giz);
+  font-family: var(--texto);
+  font-size: var(--t-0);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3 { font-family: var(--titulo); font-weight: 800; line-height: 1.02; margin: 0; }
+p { margin: 0; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--giz); outline-offset: 4px; }
+
+.skip { position: absolute; left: 1rem; top: -4rem; background: var(--giz); color: var(--asfalto); padding: .5rem 1rem; z-index: 10; }
+.skip:focus { top: 1rem; }
+
+.aviso {
+  background: var(--grafite);
+  color: var(--cinza);
+  font-size: .85rem;
+  text-align: center;
+  padding: .5rem var(--margem);
+}
+
+/* Botões ------------------------------------------------------------ */
+.botao {
+  display: inline-block;
+  font: 600 1rem/1 var(--texto);
+  background: var(--giz);
+  color: var(--asfalto);
+  border: 2px solid var(--giz);
+  padding: .95rem 1.6rem;
+  border-radius: 4px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color .15s, color .15s;
+}
+.botao:hover { background: transparent; color: var(--giz); }
+.botao--pequeno { padding: .6rem 1rem; font-size: .95rem; }
+.botao--contorno { background: transparent; color: var(--giz); user-select: none; -webkit-user-select: none; touch-action: none; }
+.botao--contorno:hover, .botao--contorno.ativo { background: var(--giz); color: var(--asfalto); }
+
+/* Topo -------------------------------------------------------------- */
+.topo {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 1.25rem var(--margem);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.marca { font-family: var(--titulo); font-weight: 800; font-size: 1.4rem; text-decoration: none; }
+.marca span { font-family: var(--texto); font-weight: 400; font-size: .9rem; color: var(--cinza); margin-left: .35rem; }
+.topo nav { display: flex; align-items: center; gap: 1.75rem; }
+.topo nav a:not(.botao) { text-decoration: none; color: var(--cinza); font-weight: 500; }
+.topo nav a:not(.botao):hover { color: var(--giz); }
+
+/* Hero: o "911" gigante atrás do carro --------------------------------- */
+.hero {
+  position: relative;
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: clamp(2rem, 5vw, 4rem) var(--margem) clamp(3rem, 7vw, 5rem);
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  overflow: hidden;
+}
+.hero__numero {
+  grid-area: 1 / 1;
+  align-self: start;
+  font-family: var(--titulo);
+  font-weight: 800;
+  font-size: clamp(9rem, 30vw, 26rem);
+  line-height: .8;
+  letter-spacing: -0.02em;
+  color: var(--sombra-911);
+  user-select: none;
+  animation: surgir 1.4s ease-out both;
+}
+.carro {
+  grid-area: 1 / 1;
+  align-self: end;
+  width: min(100%, 62rem);
+  height: auto;
+  margin-top: clamp(4rem, 13vw, 11rem);
+  animation: chegar 1.1s .25s cubic-bezier(.2, .7, .2, 1) both;
+}
+.hero__texto { margin-top: 1rem; display: grid; justify-items: center; gap: 1rem; }
+.hero h1 { font-size: var(--t-3); letter-spacing: .01em; }
+.hero__texto p { color: var(--cinza); font-size: var(--t-1); max-width: 30ch; }
+.hero .botao { margin-top: .75rem; }
+
+@keyframes surgir { from { opacity: 0; } to { opacity: 1; } }
+@keyframes chegar { from { opacity: 0; transform: translateX(6%); } to { opacity: 1; transform: none; } }
+
+/* Motor + conta-giros -------------------------------------------------- */
+.motor {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: clamp(3.5rem, 8vw, 6rem) var(--margem);
+  border-top: 1px solid var(--linha);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3rem 5rem;
+  align-items: center;
+}
+.motor h2 { font-size: var(--t-2); max-width: 19ch; }
+.motor__texto p { margin-top: 1.25rem; color: var(--cinza); max-width: 46ch; }
+
+.conta-giros__leitura { font-family: var(--titulo); font-weight: 600; font-size: 1.25rem; color: var(--cinza); }
+.conta-giros__leitura output {
+  font-weight: 800;
+  font-size: clamp(3.5rem, 2rem + 5vw, 5.5rem);
+  color: var(--giz);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.conta-giros__barra {
+  position: relative;
+  margin-top: 1rem;
+  height: 14px;
+  background:
+    linear-gradient(to right, transparent calc(87.5% - 1px), var(--lanterna) calc(87.5% - 1px)) ,
+    var(--grafite);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.conta-giros__preenchido {
+  position: absolute; inset: 0;
+  background: var(--giz);
+  transform-origin: left;
+  transform: scaleX(0);
+}
+.conta-giros.no-limite .conta-giros__preenchido { background: var(--lanterna); }
+.conta-giros__escala {
+  list-style: none;
+  margin: .5rem 0 0;
+  padding: 0;
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--titulo);
+  font-weight: 600;
+  color: var(--cinza);
+  font-size: .95rem;
+}
+.conta-giros__escala li:last-child { color: var(--lanterna); }
+.conta-giros .botao { margin-top: 2rem; }
+
+/* Pista ---------------------------------------------------------------- */
+.pista {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: clamp(3.5rem, 8vw, 6rem) var(--margem);
+  border-top: 1px solid var(--linha);
+}
+.pista h2 { font-size: var(--t-2); }
+.detalhes { margin: 2.5rem 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5rem; }
+.detalhes div { border-top: 2px solid var(--giz); padding-top: 1.1rem; }
+.detalhes dt { font-family: var(--titulo); font-weight: 600; font-size: var(--t-1); }
+.detalhes dd { margin: .5rem 0 0; color: var(--cinza); }
+.fonte { margin-top: 2.5rem; font-size: .85rem; color: var(--cinza); }
+
+/* Test drive ----------------------------------------------------------- */
+.test-drive { background: var(--grafite); padding: clamp(3.5rem, 8vw, 6rem) var(--margem); }
+.test-drive__dentro { max-width: calc(var(--max) - 2 * var(--margem)); margin: 0 auto; }
+.test-drive h2 { font-size: var(--t-2); }
+.test-drive__dentro > p { margin-top: .75rem; color: var(--cinza); }
+#form-td {
+  margin-top: 2rem;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr auto;
+  gap: 1rem;
+  align-items: end;
+}
+.campo label { display: block; font-weight: 500; margin-bottom: .4rem; }
+.campo input {
+  width: 100%;
+  font: inherit;
+  color: var(--giz);
+  background: var(--asfalto);
+  border: 1px solid var(--linha);
+  border-radius: 4px;
+  padding: .8rem .9rem;
+  color-scheme: dark;
+}
+.campo input:focus { outline: 2px solid var(--giz); outline-offset: 1px; }
+.campo input[aria-invalid="true"] { border-color: var(--lanterna); }
+.form-msg { grid-column: 1 / -1; min-height: 1.5em; }
+.form-msg.erro { color: #ff7a70; }
+
+.rodape {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 2rem var(--margem) 3rem;
+  font-size: .85rem;
+  color: var(--cinza);
+}
+
+/* Responsivo ------------------------------------------------------------ */
+@media (max-width: 860px) {
+  .motor { grid-template-columns: 1fr; }
+  .detalhes { grid-template-columns: 1fr; gap: 2rem; }
+  #form-td { grid-template-columns: 1fr; }
+  #form-td .botao { justify-self: start; }
+}
+@media (max-width: 560px) {
+  .topo nav a:not(.botao) { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

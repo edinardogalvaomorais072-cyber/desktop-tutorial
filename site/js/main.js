@@ -1,0 +1,87 @@
+// Conta-giros: segurar o botão sobe o giro até 9.000 rpm; soltar faz voltar à lenta.
+const MIN = 1000;
+const MAX = 9000;
+const LIMITE = 8000; // começo da faixa vermelha
+
+const botao = document.getElementById("acelerar");
+const saida = document.getElementById("rpm");
+const barra = document.getElementById("barra");
+const painel = botao.closest(".conta-giros");
+
+let rpm = MIN;
+let acelerando = false;
+let ultimo = null;
+let quadro = null;
+
+const formato = new Intl.NumberFormat("pt-BR");
+
+function desenhar() {
+  const fracao = (rpm - MIN) / (MAX - MIN);
+  barra.style.transform = `scaleX(${fracao})`;
+  saida.textContent = formato.format(Math.round(rpm / 50) * 50);
+  painel.classList.toggle("no-limite", rpm >= LIMITE);
+}
+
+function passo(agora) {
+  const dt = ultimo ? (agora - ultimo) / 1000 : 0;
+  ultimo = agora;
+
+  if (acelerando) {
+    // sobe mais devagar perto do limite, como um motor de verdade
+    rpm += (MAX - rpm) * 2.2 * dt + 900 * dt;
+  } else {
+    rpm -= (rpm - MIN) * 3 * dt + 400 * dt;
+  }
+  rpm = Math.min(MAX, Math.max(MIN, rpm));
+  desenhar();
+
+  if (acelerando || rpm > MIN) {
+    quadro = requestAnimationFrame(passo);
+  } else {
+    quadro = null;
+    ultimo = null;
+  }
+}
+
+function iniciar() {
+  acelerando = true;
+  botao.classList.add("ativo");
+  if (!quadro) quadro = requestAnimationFrame(passo);
+}
+function parar() {
+  acelerando = false;
+  botao.classList.remove("ativo");
+}
+
+botao.addEventListener("pointerdown", (e) => { e.preventDefault(); iniciar(); });
+["pointerup", "pointerleave", "pointercancel"].forEach((ev) => botao.addEventListener(ev, parar));
+botao.addEventListener("keydown", (e) => {
+  if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); iniciar(); }
+});
+botao.addEventListener("keyup", (e) => { if (e.key === " " || e.key === "Enter") parar(); });
+botao.addEventListener("blur", parar);
+
+desenhar();
+
+// Formulário de demonstração: valida e confirma, sem enviar nada.
+const form = document.getElementById("form-td");
+const msg = document.getElementById("form-msg");
+
+form.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const vazios = [...form.querySelectorAll("input[required]")].filter((i) => !i.value.trim());
+  form.querySelectorAll("input").forEach((i) => i.removeAttribute("aria-invalid"));
+
+  if (vazios.length) {
+    vazios.forEach((i) => i.setAttribute("aria-invalid", "true"));
+    msg.className = "form-msg erro";
+    msg.textContent = "Preencha nome, cidade e data para agendar.";
+    vazios[0].focus();
+    return;
+  }
+
+  const nome = form.nome.value.trim().split(" ")[0];
+  msg.className = "form-msg";
+  msg.textContent = `Test drive agendado, ${nome}. (Demonstração: nenhum dado foi enviado.)`;
+  form.reset();
+});
