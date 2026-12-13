@@ -16,6 +16,7 @@ import { criarReflexo } from "./reflexo.js";
 import { prepararCores, comporFoto } from "./configurador.js";
 import { criarVento } from "./vento.js";
 import { detalharCockpit } from "./cockpit.js";
+import { furarDiscos } from "./freios.js";
 
 const lugar = document.getElementById("carro-3d");      // espaço do carro no topo (tem a foto de espera)
 const aviso = document.getElementById("carro-estado");
@@ -420,6 +421,7 @@ function iniciar() {
     acenderLuzes(caixa);
     cobrirEscudo();
     cockpit = detalharCockpit(raiz, { celular });
+    furarDiscos(raiz, { celular, renderer });
     cores = prepararCores(raiz, caixa);
     vento = criarVento();
     raiz.add(vento.grupo); // gira junto com o carro
