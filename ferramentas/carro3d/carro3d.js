@@ -1,7 +1,7 @@
 // Visualizador 3D do GT3 RS.
 // O carro fica fixo ao fundo da página. A cada seção, a rolagem leva a câmera
-// a um novo ângulo e pode abrir portas e capô. Os botões do topo também abrem
-// portas e capô e ligam o giro de 360°.
+// a um novo ângulo e pode abrir portas e capô. No topo, o visitante gira o
+// carro arrastando e abre portas e capô tocando nelas.
 import {
   WebGLRenderer, Scene, PerspectiveCamera, AnimationMixer, PMREMGenerator, DirectionalLight,
   ACESFilmicToneMapping, SRGBColorSpace, Clock, Vector3, Color, Box3, Mesh, PlaneGeometry,
@@ -305,7 +305,9 @@ function iniciar() {
   // subir: no celular, quanto a imagem sobe para o carro ficar acima do texto
   // direção e alvo da câmera já girados com o carro (cenas "local")
   const dirCam = new Vector3(), alvoCam = new Vector3(), EIXO_Y = new Vector3(0, 1, 0);
-  const botoes = { Porta_Esquerda_Abrir: 0, Porta_Direita_Abrir: 0, Capo_Abrir: 0, girando: false };
+  const botoes = { Porta_Esquerda_Abrir: 0, Porta_Direita_Abrir: 0, Capo_Abrir: 0 };
+  // giro pelo arrasto: embalo (rad/s) que continua depois de soltar o carro
+  let velGiro = 0, arrasto = null;
   const aberturas = { Porta_Esquerda_Abrir: 0, Porta_Direita_Abrir: 0, Capo_Abrir: 0 };
 
   let largura = 0, altura = 0, estreito = false;
@@ -438,7 +440,7 @@ function iniciar() {
     }
     lugar.classList.add("carro-3d--pronto");
     document.documentElement.classList.add("tem-3d");
-    aviso.textContent = "Role a página para ver o carro de outros ângulos.";
+    aviso.textContent = "Arraste o carro para girar.";
     enquadrar();
   };
   if (window.MODELO_GLB_B64) {
@@ -576,10 +578,14 @@ function iniciar() {
         Math.abs(atual.lado - pedido.lado) > 1e-3 || Math.abs(atual.local - pedido.local) > 1e-3 ||
         Math.abs(atual.subir - pedido.subir) > 1e-3 || Math.abs(atual.fov - pedido.fov) > 1e-3) mexendo = true;
 
-    if (botoes.girando) { atual.giro += dt * 0.6; mexendo = true; }
+    if (!arrasto && Math.abs(velGiro) > 0.02) {
+      atual.giro += velGiro * dt;
+      velGiro *= Math.exp(-dt * 2.2);
+      mexendo = true;
+    } else if (!arrasto) velGiro = 0;
     // Monte o seu: gira devagar enquanto ninguém escolhe; ao escolher, para na
     // volta inteira mais próxima, de frente para a câmera
-    if (pesoMonte > 0.6 && focoMonte === "monte" && !botoes.girando && !calmo.matches) {
+    if (pesoMonte > 0.6 && focoMonte === "monte" && !calmo.matches) {
       giroMonte += dt * 0.22;
       mexendo = true;
     } else {
@@ -710,8 +716,7 @@ function iniciar() {
   function marcarBotao(botao, ligado) {
     botao.setAttribute("aria-pressed", String(ligado));
     const rotulo = ligado ? botao.dataset.rotuloAtivo : botao.dataset.rotulo;
-    if (botao.classList.contains("girar")) { botao.setAttribute("aria-label", rotulo); botao.title = rotulo; }
-    else botao.textContent = rotulo;
+    botao.textContent = rotulo;
   }
 
   // Portas e capô pelo próprio carro --------------------------------------
@@ -738,8 +743,19 @@ function iniciar() {
   document.body.appendChild(acao);
   let pecaMostrada = null, sumir = null, sobreAcao = false;
 
+  let alvoCarro = null;
   function prepararPecas() {
     raiz.updateMatrixWorld(true);
+    // uma caixa invisível do carro inteiro: onde o arrasto pega o carro
+    {
+      const caixa = new Box3().setFromObject(raiz);
+      const tamanho = caixa.getSize(new Vector3());
+      alvoCarro = new Mesh(new BoxGeometry(tamanho.x, tamanho.y, tamanho.z), new MeshBasicMaterial({ visible: false }));
+      alvoCarro.layers.set(5);
+      alvoCarro.position.copy(raiz.worldToLocal(caixa.getCenter(new Vector3())));
+      raiz.add(alvoCarro);
+      raiz.updateMatrixWorld(true);
+    }
     for (const nome in PECAS) {
       const clipe = acoes[nome]?.getClip();
       if (!clipe || !clipe.tracks.length) continue;
@@ -758,11 +774,19 @@ function iniciar() {
       alvosPeca.push({ animacao: nome, alvo, centro, ...PECAS[nome] });
     }
   }
-  function pecaNoPonto(x, y) {
-    if (!raiz || !alvosPeca.length || abertura.ativa || pesoTopo < NO_TOPO) return null;
+  function mirar(x, y) {
     ponto.set((x / largura) * 2 - 1, -(y / altura) * 2 + 1);
     camera.updateMatrixWorld();
     raio.setFromCamera(ponto, camera);
+  }
+  function carroNoPonto(x, y) {
+    if (!raiz || !alvoCarro || abertura.ativa || pesoTopo < NO_TOPO) return false;
+    mirar(x, y);
+    return raio.intersectObject(alvoCarro, false).length > 0;
+  }
+  function pecaNoPonto(x, y) {
+    if (!raiz || !alvosPeca.length || abertura.ativa || pesoTopo < NO_TOPO) return null;
+    mirar(x, y);
     const olho = raiz.worldToLocal(camera.position.clone());
     for (const h of raio.intersectObjects(alvosPeca.map((p) => p.alvo), false)) {
       const p = alvosPeca.find((a) => a.alvo === h.object);
@@ -809,22 +833,82 @@ function iniciar() {
   }
   // o que está por cima do carro (textos, links, botões) continua funcionando normalmente
   const ocupado = (el) => el?.closest?.("a, button, input, select, textarea, label, summary, .hero__texto p, .topo");
-  let toque = false, quadroPonteiro = null, ultimoPonto = null;
+  let toque = false, quadroPonteiro = null, ultimoPonto = null, arrastou = false;
+
+  // Girar arrastando: pega o carro com o mouse ou o dedo e arrasta para os
+  // lados. Ao soltar, ele continua um pouco no embalo. No toque, arrastar para
+  // cima e para baixo continua rolando a página (touch-action: pan-y no CSS).
+  const PASSO = () => 5.6 / Math.max(320, Math.min(largura, 1400)); // rad por pixel
+  window.addEventListener("pointerdown", (e) => {
+    arrastou = false;
+    if (arrasto || !e.isPrimary || (e.pointerType === "mouse" && e.button !== 0)) return;
+    if (ocupado(e.target) || !carroNoPonto(e.clientX, e.clientY)) return;
+    if (e.pointerType === "mouse") e.preventDefault(); // não seleciona texto ao arrastar
+    velGiro = 0;
+    arrasto = { id: e.pointerId, x0: e.clientX, x: e.clientX, t: performance.now(), moveu: false };
+  });
+  window.addEventListener("pointermove", (e) => {
+    if (!arrasto || e.pointerId !== arrasto.id) return;
+    if (!arrasto.moveu) {
+      if (Math.abs(e.clientX - arrasto.x0) < 6) return;
+      arrasto.moveu = true;
+      html.classList.add("arrastando-carro");
+      esconderAcao();
+    }
+    const agora = performance.now();
+    const passo = (e.clientX - arrasto.x) * PASSO();
+    const dt = Math.max(1, agora - arrasto.t) / 1000;
+    atual.giro += passo;
+    velGiro = velGiro * 0.6 + (passo / dt) * 0.4;
+    arrasto.x = e.clientX;
+    arrasto.t = agora;
+    relogio.getDelta();
+    pedirQuadro();
+  }, { passive: true });
+  const soltar = (e, cancelado) => {
+    if (!arrasto || e.pointerId !== arrasto.id) return;
+    if (arrasto.moveu) {
+      arrastou = !cancelado;
+      // parado antes de soltar, ou com "reduzir movimento": sem embalo
+      if (cancelado || calmo.matches || performance.now() - arrasto.t > 120) velGiro = 0;
+      velGiro = Math.max(-6, Math.min(6, velGiro));
+    }
+    arrasto = null;
+    html.classList.remove("arrastando-carro");
+    relogio.getDelta();
+    pedirQuadro();
+  };
+  window.addEventListener("pointerup", (e) => soltar(e, false), { passive: true });
+  window.addEventListener("pointercancel", (e) => soltar(e, true), { passive: true });
+  // pelo teclado: os botões escondidos giram 45° de cada vez
+  document.querySelectorAll("[data-girar]").forEach((botao) => {
+    botao.disabled = false;
+    botao.addEventListener("click", () => {
+      const lado = Number(botao.dataset.girar);
+      if (calmo.matches) atual.giro += lado * Math.PI / 4;
+      else velGiro = lado * (Math.PI / 4) * 2.2;
+      relogio.getDelta();
+      pedirQuadro();
+    });
+  });
   window.addEventListener("pointerdown", (e) => { toque = e.pointerType !== "mouse"; }, { passive: true });
   window.addEventListener("pointermove", (e) => {
-    if (e.pointerType !== "mouse") return;
+    if (e.pointerType !== "mouse" || arrasto) return;
     ultimoPonto = e;
     if (quadroPonteiro) return;
     quadroPonteiro = requestAnimationFrame(() => {
       quadroPonteiro = null;
       const ev = ultimoPonto;
-      const p = ocupado(ev.target) ? null : pecaNoPonto(ev.clientX, ev.clientY);
+      const livre = !ocupado(ev.target);
+      const p = livre ? pecaNoPonto(ev.clientX, ev.clientY) : null;
       html.classList.toggle("sobre-peca", !!p);
+      html.classList.toggle("sobre-carro", !p && livre && carroNoPonto(ev.clientX, ev.clientY));
       if (p) mostrarAcao(p);
       else if (pecaMostrada) esconderAcao(700);
     });
   }, { passive: true });
   window.addEventListener("click", (e) => {
+    if (arrastou) { arrastou = false; return; } // foi um arrasto, não um clique
     if (ocupado(e.target)) return;
     const p = pecaNoPonto(e.clientX, e.clientY);
     if (!p) { if (toque) esconderAcao(); return; }
@@ -842,12 +926,11 @@ function iniciar() {
   function ligarBotoes() {
     controles.forEach((botao) => {
       const nome = botao.dataset.animacao;
-      if (nome !== "Giro_360" && !acoes[nome]) { botao.disabled = true; return; }
+      if (!acoes[nome]) { botao.disabled = true; return; }
       botao.disabled = false;
       botao.addEventListener("click", () => {
         const ligar = botao.getAttribute("aria-pressed") !== "true";
-        if (nome === "Giro_360") botoes.girando = ligar;
-        else botoes[nome] = ligar ? 1 : 0;
+        botoes[nome] = ligar ? 1 : 0;
         marcarBotao(botao, ligar);
         atualizarAcao();
         relogio.getDelta();

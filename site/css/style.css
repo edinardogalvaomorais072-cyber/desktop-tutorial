@@ -104,7 +104,7 @@ a { color: inherit; }
 .topo nav a:not(.botao) { text-decoration: none; color: var(--cinza); font-weight: 500; }
 .topo nav a:not(.botao):hover { color: var(--giz); }
 /* botão de tela cheia: só o ícone, ao lado do test drive */
-.tela-cheia, .girar {
+.tela-cheia {
   display: inline-grid;
   place-items: center;
   width: 2.4rem;
@@ -117,9 +117,9 @@ a { color: inherit; }
   cursor: pointer;
 }
 .tela-cheia[hidden] { display: none; }
-.tela-cheia:hover, .girar:hover { background: var(--grafite); border-color: var(--cinza); }
-.tela-cheia:focus-visible, .girar:focus-visible { outline: 2px solid var(--giz); outline-offset: 3px; }
-.tela-cheia svg, .girar svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tela-cheia:hover { background: var(--grafite); border-color: var(--cinza); }
+.tela-cheia:focus-visible { outline: 2px solid var(--giz); outline-offset: 3px; }
+.tela-cheia svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .tela-cheia__fechar { display: none; }
 .tela-cheia[aria-pressed="true"] .tela-cheia__abrir { display: none; }
 .tela-cheia[aria-pressed="true"] .tela-cheia__fechar { display: inline; }
@@ -186,14 +186,10 @@ a { color: inherit; }
 .carro-3d--pronto .carro-3d__foto { opacity: 0; }
 .carro-3d--falhou { cursor: default; }
 
-.carro-3d__painel { display: grid; justify-items: center; gap: .75rem; margin-top: .5rem; }
+/* o espaço de cima é o mesmo de quando havia o ícone de girar: o texto não sobe para cima do carro */
+.carro-3d__painel { display: grid; justify-items: center; gap: .75rem; margin-top: 3.65rem; }
 .carro-3d__controles { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; }
 .carro-3d__estado { color: var(--cinza); font-size: .9rem; min-height: 1.4em; }
-/* girar 360°: só o ícone */
-.girar[aria-pressed="true"] { background: var(--giz); color: var(--asfalto); border-color: var(--giz); }
-.girar:disabled { opacity: .45; cursor: progress; }
-.girar[aria-pressed="true"] svg { animation: girar-icone 2.4s linear infinite; }
-@keyframes girar-icone { to { transform: rotate(360deg); } }
 /* botões que só aparecem quando alguém chega neles pelo teclado */
 .so-teclado:not(:focus-within) {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
@@ -219,7 +215,12 @@ a { color: inherit; }
 .peca-acao.visivel { opacity: 1; pointer-events: auto; }
 .peca-acao:hover { background: #fff; }
 .peca-acao:focus-visible { outline: 2px solid var(--giz); outline-offset: 3px; }
+/* girar arrastando: a mão aberta em cima do carro, fechada ao arrastar.
+   No toque, arrastar para os lados gira; para cima e para baixo rola a página. */
+html.tem-3d .hero { touch-action: pan-y pinch-zoom; }
+html.sobre-carro body { cursor: grab; }
 html.sobre-peca body { cursor: pointer; }
+html.arrastando-carro, html.arrastando-carro body { cursor: grabbing; user-select: none; -webkit-user-select: none; }
 
 .botao--chip {
   background: transparent;

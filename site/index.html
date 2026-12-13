@@ -9,6 +9,15 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
+  <!-- Tela cheia de verdade no tablet e no celular: na Tela de Início, o site abre sem as barras do navegador -->
+  <meta name="theme-color" content="#1A1C1E">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="GT3 RS">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="apple-touch-icon" href="img/icone/icone-180.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="img/icone/icone-192.png">
   <noscript><style>.abertura { display: none; }</style></noscript>
 </head>
 <body>
@@ -65,16 +74,16 @@
       </div>
 
       <div class="carro-3d__painel">
-        <!-- Portas e capô abrem pelo próprio carro: passe o mouse (ou toque) na peça.
-             Os botões abaixo ficam escondidos e só aparecem para quem navega pelo teclado. -->
-        <div class="carro-3d__controles so-teclado" role="group" aria-label="Abrir portas e capô">
+        <!-- O carro gira arrastando, e portas e capô abrem pelo próprio carro:
+             passe o mouse (ou toque) na peça. Os botões abaixo ficam escondidos
+             e só aparecem para quem navega pelo teclado. -->
+        <div class="carro-3d__controles so-teclado" role="group" aria-label="Controles do carro">
+          <button class="botao botao--chip" type="button" data-girar="-1" disabled>Girar para a esquerda</button>
+          <button class="botao botao--chip" type="button" data-girar="1" disabled>Girar para a direita</button>
           <button class="botao botao--chip" type="button" data-animacao="Porta_Esquerda_Abrir" data-rotulo="Abrir porta esquerda" data-rotulo-ativo="Fechar porta esquerda" aria-pressed="false" disabled>Abrir porta esquerda</button>
           <button class="botao botao--chip" type="button" data-animacao="Porta_Direita_Abrir" data-rotulo="Abrir porta direita" data-rotulo-ativo="Fechar porta direita" aria-pressed="false" disabled>Abrir porta direita</button>
           <button class="botao botao--chip" type="button" data-animacao="Capo_Abrir" data-rotulo="Abrir capô" data-rotulo-ativo="Fechar capô" aria-pressed="false" disabled>Abrir capô</button>
         </div>
-        <button class="girar" type="button" data-animacao="Giro_360" data-rotulo="Girar 360°" data-rotulo-ativo="Parar de girar" aria-label="Girar 360°" title="Girar 360°" aria-pressed="false" disabled>
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/></svg>
-        </button>
         <p class="carro-3d__estado" id="carro-estado" role="status">Carregando o modelo 3D…</p>
       </div>
 
