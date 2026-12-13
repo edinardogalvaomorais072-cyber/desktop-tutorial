@@ -1,6 +1,7 @@
 // Cockpit detalhado: telas acesas, conta-giros que acompanha o pedal,
 // cronômetro no topo do painel, materiais do interior (Alcantara grafite,
-// carbono com trama, costura vermelha) e anéis coloridos nos seletores do volante.
+// carbono com trama, costura vermelha) e faixa amarela no topo do volante.
+// Os seletores do volante ficam como no modelo, sem anéis coloridos.
 //
 // O modelo não tem coordenadas de textura (UV) nem texturas. Por isso as
 // telas são desenhadas em canvas (no próprio navegador, sem baixar nada) e
@@ -11,7 +12,7 @@
 // Quem olha do banco do motorista para a frente vê +x à esquerda.
 import {
   CanvasTexture, SRGBColorSpace, MeshBasicMaterial, MeshPhysicalMaterial, Mesh, CircleGeometry,
-  PlaneGeometry, TorusGeometry, Group, Vector3, Box3, BufferAttribute, RepeatWrapping, Color,
+  PlaneGeometry, Group, Vector3, Box3, BufferAttribute, RepeatWrapping, Color,
   BufferGeometry, DoubleSide,
 } from "three";
 
@@ -376,21 +377,6 @@ export function detalharCockpit(raiz, { celular = false } = {}) {
   // faixa do topo do volante: amarela
   const faixa = uma(/^sw_34/);
   if (faixa) faixa.material = new MeshPhysicalMaterial({ color: new Color(0xe8b400), roughness: 0.9 });
-
-  // ---- anéis coloridos nos quatro seletores giratórios do volante ----
-  const normalVolante = new Vector3(0, 0.41, -0.91).normalize();
-  const seletores = [
-    [[0.4181, 0.7503, 0.2244], 0xe5392e], [[0.2624, 0.7503, 0.2244], 0xd8dade],
-    [[0.3966, 0.7195, 0.2105], 0x3d7be0], [[0.2843, 0.7195, 0.2105], 0xf2c230],
-  ];
-  const aneis = new Group();
-  for (const [p, cor] of seletores) {
-    const anel = new Mesh(new TorusGeometry(0.0128, 0.0008, 8, 48), new MeshBasicMaterial({ color: new Color(cor).multiplyScalar(0.8) }));
-    anel.position.set(...p).addScaledVector(normalVolante, 0.016);
-    anel.lookAt(anel.position.clone().add(normalVolante));
-    aneis.add(anel);
-  }
-  raiz.add(aneis);
 
   // ---- tela de instrumentos (atrás do volante) ----
   const vidro = uma(/dash_31_int_glass/i);

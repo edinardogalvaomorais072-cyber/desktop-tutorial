@@ -724,6 +724,10 @@ function iniciar() {
     Capo_Abrir: { nome: "capô", fora: new Vector3(0, 1, 0.25).normalize() },
   };
   const alvosPeca = [];
+  // Vale enquanto a câmera ainda está mais no topo do que na seção seguinte.
+  // No tablet o topo é mais baixo que a tela: um pouco de rolagem já tira a
+  // câmera do ponto exato, então o limite não pode ser apertado.
+  const NO_TOPO = 0.5;
   const raio = new Raycaster();
   raio.layers.set(5);
   const ponto = new Vector2();
@@ -755,7 +759,7 @@ function iniciar() {
     }
   }
   function pecaNoPonto(x, y) {
-    if (!raiz || !alvosPeca.length || abertura.ativa || pesoTopo < 0.85) return null;
+    if (!raiz || !alvosPeca.length || abertura.ativa || pesoTopo < NO_TOPO) return null;
     ponto.set((x / largura) * 2 - 1, -(y / altura) * 2 + 1);
     camera.updateMatrixWorld();
     raio.setFromCamera(ponto, camera);
@@ -789,7 +793,7 @@ function iniciar() {
   const ancora = new Vector3();
   function posicionarAcao() {
     if (!pecaMostrada) return;
-    if (pesoTopo < 0.85) { esconderAcao(); return; }
+    if (pesoTopo < NO_TOPO) { esconderAcao(); return; }
     pecaMostrada.alvo.getWorldPosition(ancora).project(camera);
     const x = ((ancora.x + 1) / 2) * largura, y = ((1 - ancora.y) / 2) * altura;
     acao.style.transform = `translate(${x.toFixed(0)}px, ${y.toFixed(0)}px) translate(-50%, -50%)`;
