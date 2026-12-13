@@ -893,7 +893,26 @@ function iniciar() {
       pedirQuadro();
     });
   });
-  window.addEventListener("pointerdown", (e) => { toque = e.pointerType !== "mouse"; }, { passive: true });
+  // Toque: o iPad (Safari e apps do iOS) não manda o "click" de um toque em
+  // algo que não é botão nem link, então o toque na peça é lido no pointerup.
+  let tapInicio = null, ultimoToque = 0;
+  window.addEventListener("pointerdown", (e) => {
+    toque = e.pointerType !== "mouse";
+    tapInicio = toque && e.isPrimary ? { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() } : null;
+  }, { passive: true });
+  window.addEventListener("pointerup", (e) => {
+    const ini = tapInicio;
+    tapInicio = null;
+    if (!ini || e.pointerId !== ini.id || e.pointerType === "mouse") return;
+    if (Math.hypot(e.clientX - ini.x, e.clientY - ini.y) > 10 || performance.now() - ini.t > 600) return;
+    ultimoToque = performance.now();
+    if (ocupado(e.target)) return;
+    const p = pecaNoPonto(e.clientX, e.clientY);
+    if (!p) { esconderAcao(); return; }
+    mostrarAcao(p);
+    esconderAcao(5000); // o toque mostra o botão por alguns segundos
+  }, { passive: true });
+  window.addEventListener("pointercancel", () => { tapInicio = null; }, { passive: true });
   window.addEventListener("pointermove", (e) => {
     if (e.pointerType !== "mouse" || arrasto) return;
     ultimoPonto = e;
@@ -911,11 +930,10 @@ function iniciar() {
   }, { passive: true });
   window.addEventListener("click", (e) => {
     if (arrastou) { arrastou = false; return; } // foi um arrasto, não um clique
+    if (toque || performance.now() - ultimoToque < 800) return; // o toque já foi lido no pointerup
     if (ocupado(e.target)) return;
     const p = pecaNoPonto(e.clientX, e.clientY);
-    if (!p) { if (toque) esconderAcao(); return; }
-    if (toque) { mostrarAcao(p); esconderAcao(5000); } // no celular, o toque mostra o botão por alguns segundos
-    else alternar(p);            // no computador, clicar na peça já abre ou fecha
+    if (p) alternar(p); // no computador, clicar na peça já abre ou fecha
   });
   acao.addEventListener("click", () => {
     if (!pecaMostrada) return;
