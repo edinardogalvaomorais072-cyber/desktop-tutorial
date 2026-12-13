@@ -14,6 +14,7 @@ import { montarEstudio, manchaSuave, brilhoFino } from "./luz.js";
 import { criarReflexo } from "./reflexo.js";
 import { prepararCores, comporFoto } from "./configurador.js";
 import { criarVento } from "./vento.js";
+import { detalharCockpit } from "./cockpit.js";
 
 const lugar = document.getElementById("carro-3d");      // espaço do carro no topo (tem a foto de espera)
 const aviso = document.getElementById("carro-estado");
@@ -85,7 +86,7 @@ const LUZES = {
   testdrive: { chave: [0.2, 1, 0.3],  forca: 3.0, cor: 0xffffff, contra: 1.4, estudio: 5.0, expo: 1.15, leds: 0.9 },
   // ao volante: luz de cima e da frente entrando pelo para-brisa, cabine acesa
   // cabine: luz quente dentro do carro (0 a 1), somada à das portas abertas
-  cockpit:   { chave: [0.25, 1, 0.7],  forca: 3.0, cor: 0xfff1e0, contra: 0.8, estudio: 0.4, expo: 1.35, leds: 1.0, cabine: 1 },
+  cockpit:   { chave: [0.25, 1, 0.7],  forca: 3.0, cor: 0xf4f7ff, contra: 0.8, estudio: 0.4, expo: 1.15, leds: 1.0, cabine: 1 },
   // peça por peça
   cambio:    { chave: [-0.7, 0.8, 0.3],  forca: 2.8, cor: 0xfff1e0, contra: 1.6, estudio: 4.2, expo: 1.15, leds: 1.0 },
   suspensao: { chave: [-0.2, 0.9, 0.7],  forca: 3.2, cor: 0xffffff, contra: 2.4, estudio: 4.6, expo: 1.1,  leds: 1.2 },
@@ -177,7 +178,7 @@ function iniciar() {
   const recorte = new DirectionalLight(0xcfdcff, 1.4);
   cena.add(recorte, recorte.target);
   // Luz quente dentro da cabine, que aparece quando as portas abrem.
-  const cabine = new PointLight(0xffc58a, 0, 2.2, 2);
+  const cabine = new PointLight(0xfff1e2, 0, 2.2, 2);
   cabine.position.set(0, 0.9, 0.1);
 
   // Chão invisível que só mostra a sombra, mais uma sombra de contato bem
@@ -346,6 +347,8 @@ function iniciar() {
     // as linhas de vento só aparecem na parada da aerodinâmica
     pesoAero = sa === sb ? +(sa.dataset.cena === "aero")
       : (sa.dataset.cena === "aero" ? 1 - t : 0) + (sb.dataset.cena === "aero" ? t : 0);
+    pesoCockpit = sa === sb ? +(sa.dataset.cena === "cockpit")
+      : (sa.dataset.cena === "cockpit" ? 1 - t : 0) + (sb.dataset.cena === "cockpit" ? t : 0);
     const a = CENAS[nomeA];
     const b = CENAS[nomeB];
     const mix = (x, y) => x + (y - x) * t;
@@ -411,6 +414,7 @@ function iniciar() {
     raiz.add(contato); // gira junto com o carro
     acenderLuzes(caixa);
     cobrirEscudo();
+    cockpit = detalharCockpit(raiz, { celular });
     cores = prepararCores(raiz, caixa);
     vento = criarVento();
     raiz.add(vento.grupo); // gira junto com o carro
@@ -452,6 +456,11 @@ function iniciar() {
   // Aerodinâmica: linhas de vento
   let vento = null;
   let pesoAero = 0, pesoAeroAtual = 0;
+  // Ao volante: telas, conta-giros e cronômetro do interior (cockpit.js)
+  let cockpit = null;
+  let pesoCockpit = 0;
+  // o cronômetro e a hora da tela andam de segundo em segundo enquanto a câmera está dentro
+  setInterval(() => { if (cockpit && pesoCockpit > 0.05 && !document.hidden) pedirQuadro(); }, 1000);
   let giroMonte = 0;          // o giro de showroom, somado ao giro do botão
   let voltaFoco = null;
   const FOCOS = { pintura: "monte_pintura", rodas: "monte_rodas", pincas: "monte_pincas" };
@@ -631,6 +640,7 @@ function iniciar() {
         h.risco.material.opacity = 0.7 * t * mFarol * escuro;
       }
     }
+    if (cockpit && cockpit.animar(dt, giroMotor, pesoCockpit > 0.05)) mexendo = true;
     cabine.intensity = Math.max(aberturas.Porta_Esquerda_Abrir || 0, aberturas.Porta_Direita_Abrir || 0, pedido.cabine) * 1.6;
 
     if (mixer) {

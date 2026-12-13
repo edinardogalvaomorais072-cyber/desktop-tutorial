@@ -359,6 +359,9 @@ a { color: inherit; }
 }
 .cockpit h2 { font-size: var(--t-2); }
 .cockpit__intro { margin-top: .9rem; color: var(--cinza); max-width: 34ch; }
+/* pedal pequeno do cockpit, com o texto ao lado */
+.pedal--linha { margin-top: 2rem; grid-auto-flow: column; justify-content: start; align-items: center; gap: 1rem; text-align: left; }
+.pedal--linha svg { width: 2.6rem; }
 
 /* Peça por peça: texto preso na tela, câmera do carro vai até cada peça --- */
 .pecas { position: relative; }

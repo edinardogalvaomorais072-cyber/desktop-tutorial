@@ -70,27 +70,31 @@ function passo(agora) {
 function avisarPedal() {
   window.dispatchEvent(new CustomEvent("pedal", { detail: acelerando }));
 }
-function iniciar() {
+// Pedais: o do conta-giros (#acelerar) e o do cockpit ([data-pedal]) mexem no mesmo motor
+const pedais = [...document.querySelectorAll("#acelerar, [data-pedal]")];
+function iniciar(pedal) {
   const antes = acelerando;
   acelerando = true;
-  botao.classList.add("ativo");
+  pedal.classList.add("ativo");
   if (!antes) avisarPedal();
   if (!quadro) quadro = requestAnimationFrame(passo);
 }
 function parar() {
   const antes = acelerando;
   acelerando = false;
-  botao.classList.remove("ativo");
+  pedais.forEach((p) => p.classList.remove("ativo"));
   if (antes) avisarPedal();
 }
 
-botao.addEventListener("pointerdown", (e) => { e.preventDefault(); iniciar(); });
-["pointerup", "pointerleave", "pointercancel"].forEach((ev) => botao.addEventListener(ev, parar));
-botao.addEventListener("keydown", (e) => {
-  if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); iniciar(); }
-});
-botao.addEventListener("keyup", (e) => { if (e.key === " " || e.key === "Enter") parar(); });
-botao.addEventListener("blur", parar);
+for (const pedal of pedais) {
+  pedal.addEventListener("pointerdown", (e) => { e.preventDefault(); iniciar(pedal); });
+  ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => pedal.addEventListener(ev, parar));
+  pedal.addEventListener("keydown", (e) => {
+    if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); iniciar(pedal); }
+  });
+  pedal.addEventListener("keyup", (e) => { if (e.key === " " || e.key === "Enter") parar(); });
+  pedal.addEventListener("blur", parar);
+}
 
 desenhar();
 

@@ -453,6 +453,8 @@
 
   const botao = document.getElementById("som");
   const secao = document.getElementById("motor");
+  // o pedal também fica no cockpit ("Ao volante"): o som vale nas duas seções
+  const secoesSom = [secao, document.getElementById("cockpit")].filter(Boolean);
   const Contexto = window.AudioContext || window.webkitAudioContext;
   if (!botao || !secao || !Contexto || !window.ConstantSourceNode) return;
 
@@ -565,13 +567,20 @@
   });
 
   // perto do motor, as camadas vão sendo geradas
-  new IntersectionObserver((itens) => {
+  const perto = new IntersectionObserver((itens) => {
     if (itens.some((item) => item.isIntersecting)) prepararAosPoucos();
-  }, { rootMargin: "600px 0px" }).observe(secao);
-  // quando o motor sai da tela, ou a aba fica escondida, o som some
-  new IntersectionObserver((itens) => {
-    if (!itens.some((item) => item.isIntersecting)) desligar();
-  }, { rootMargin: "-15% 0px" }).observe(secao);
+  }, { rootMargin: "600px 0px" });
+  secoesSom.forEach((s) => perto.observe(s));
+  // quando o motor e o cockpit saem da tela, ou a aba fica escondida, o som some
+  const naTela = new Set();
+  const longe = new IntersectionObserver((itens) => {
+    for (const item of itens) {
+      if (item.isIntersecting) naTela.add(item.target);
+      else naTela.delete(item.target);
+    }
+    if (!naTela.size) desligar();
+  }, { rootMargin: "-15% 0px" });
+  secoesSom.forEach((s) => longe.observe(s));
   document.addEventListener("visibilitychange", () => { if (document.hidden) desligar(); });
 
   mostrarBotao();
