@@ -351,6 +351,15 @@ a { color: inherit; }
 .detalhes dt { font-family: var(--titulo); font-weight: 600; font-size: var(--t-1); }
 .detalhes dd { margin: .5rem 0 0; color: var(--cinza); }
 
+/* Ao volante (cockpit) --------------------------------------------------- */
+.cockpit {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: clamp(3.5rem, 8vw, 6rem) var(--margem);
+}
+.cockpit h2 { font-size: var(--t-2); }
+.cockpit__intro { margin-top: .9rem; color: var(--cinza); max-width: 34ch; }
+
 /* Peça por peça: texto preso na tela, câmera do carro vai até cada peça --- */
 .pecas { position: relative; }
 .pecas__palco {
@@ -653,7 +662,7 @@ html:not(.tem-3d) .monte__grupo, html:not(.tem-3d) .monte__resumo { display: non
 /* Carro fixo ao fundo: entra quando o modelo 3D carrega (html.tem-3d) ----- */
 .palco-3d { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
 .palco-3d canvas { display: block; width: 100%; height: 100%; }
-.aviso, .topo, .hero, .motor, .pista, .test-drive, .rodape { position: relative; }
+.aviso, .topo, .hero, .motor, .pista, .cockpit, .test-drive, .rodape { position: relative; }
 .tem-3d .hero__letreiro { position: relative; z-index: -1; }
 .tem-3d .carro-3d__foto { visibility: hidden; }
 
@@ -664,6 +673,15 @@ html:not(.tem-3d) .monte__grupo, html:not(.tem-3d) .monte__resumo { display: non
   .tem-3d .motor { grid-template-columns: minmax(0, 30rem); gap: 3rem; }
   .tem-3d .pista { display: grid; }
   .tem-3d .pista__dentro { justify-self: end; max-width: 30rem; }
+  /* dentro do carro a imagem é cheia: o texto fica à esquerda, num véu escuro */
+  .tem-3d .cockpit { min-height: 100vh; display: grid; align-content: center; }
+  .tem-3d .cockpit__dentro {
+    max-width: 26rem;
+    padding: 2rem 2rem 2.25rem;
+    margin-left: -2rem;
+    background: radial-gradient(ellipse at 30% 50%, rgb(16 17 19 / .78), rgb(16 17 19 / .55) 70%, transparent);
+    border-radius: 8px;
+  }
   .tem-3d .detalhes { grid-template-columns: 1fr; gap: 1.75rem; }
   .tem-3d .test-drive { background: none; display: grid; }
   .tem-3d .test-drive__dentro { width: 100%; }
@@ -672,8 +690,8 @@ html:not(.tem-3d) .monte__grupo, html:not(.tem-3d) .monte__resumo { display: non
 }
 @media (max-width: 859px) {
   /* no celular o carro ocupa a metade de cima e o texto passa num painel por baixo */
-  .tem-3d .motor, .tem-3d .pista, .tem-3d .test-drive { padding-top: 58vh; background: none; }
-  .tem-3d .motor > *, .tem-3d .pista__dentro, .tem-3d .test-drive__dentro {
+  .tem-3d .motor, .tem-3d .pista, .tem-3d .cockpit, .tem-3d .test-drive { padding-top: 58vh; background: none; }
+  .tem-3d .motor > *, .tem-3d .pista__dentro, .tem-3d .cockpit__dentro, .tem-3d .test-drive__dentro {
     background: rgb(26 28 30 / .9);
     border-radius: 6px;
     padding: 1.25rem;
@@ -809,6 +827,7 @@ html:not(.tem-3d) .estudio { display: none; }
 /* o chão do estúdio é mais claro que a página: uma sombra larga e escura
    atrás dos textos mantém a leitura sobre ele */
 .tem-3d .hero p, .tem-3d .motor p, .tem-3d .motor h2, .tem-3d .pista p, .tem-3d .pista h2, .tem-3d .pista h3,
+.tem-3d .cockpit h2, .tem-3d .cockpit p, .tem-3d .cockpit dt, .tem-3d .cockpit dd,
 .tem-3d .test-drive p, .tem-3d .test-drive h2, .tem-3d .test-drive label, .tem-3d .pecas h2, .tem-3d .peca h3, .tem-3d .pecas p,
 .tem-3d .monte h2, .tem-3d .monte legend, .tem-3d .monte p {
   text-shadow: 0 0 .9em rgb(16 17 19 / .85), 0 0 .3em rgb(16 17 19 / .6);

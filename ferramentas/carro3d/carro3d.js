@@ -6,7 +6,7 @@ import {
   WebGLRenderer, Scene, PerspectiveCamera, AnimationMixer, PMREMGenerator, DirectionalLight,
   ACESFilmicToneMapping, SRGBColorSpace, Clock, Vector3, Color, Box3, Mesh, PlaneGeometry,
   ShadowMaterial, MeshBasicMaterial, CanvasTexture, PCFSoftShadowMap, BoxGeometry, SphereGeometry,
-  BackSide, PointLight, MathUtils, Sprite, SpriteMaterial, AdditiveBlending,
+  BackSide, PointLight, MathUtils, Sprite, SpriteMaterial, AdditiveBlending, CircleGeometry, MeshStandardMaterial,
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
@@ -83,6 +83,9 @@ const LUZES = {
   motor:     { chave: [1, 0.55, 0.25], forca: 3.0, cor: 0xffd9b0, contra: 3.0, estudio: 1.9, expo: 0.95, leds: 1.25 },
   pista:     { chave: [0.6, 0.5, -0.8], forca: 3.4, cor: 0xffe2c2, contra: 2.2, estudio: 3.6, expo: 1.0,  leds: 1.15 },
   testdrive: { chave: [0.2, 1, 0.3],  forca: 3.0, cor: 0xffffff, contra: 1.4, estudio: 5.0, expo: 1.15, leds: 0.9 },
+  // ao volante: luz de cima e da frente entrando pelo para-brisa, cabine acesa
+  // cabine: luz quente dentro do carro (0 a 1), somada à das portas abertas
+  cockpit:   { chave: [0.25, 1, 0.7],  forca: 3.0, cor: 0xfff1e0, contra: 0.8, estudio: 0.4, expo: 1.35, leds: 1.0, cabine: 1 },
   // peça por peça
   cambio:    { chave: [-0.7, 0.8, 0.3],  forca: 2.8, cor: 0xfff1e0, contra: 1.6, estudio: 4.2, expo: 1.15, leds: 1.0 },
   suspensao: { chave: [-0.2, 0.9, 0.7],  forca: 3.2, cor: 0xffffff, contra: 2.4, estudio: 4.6, expo: 1.1,  leds: 1.2 },
@@ -99,6 +102,10 @@ const CENAS = {
   motor:     { dir: [0.62, 0.16, -0.77], dist: 8.6, alvo: [0, 0.6, -0.4],  lado: 1,  portas: 0, capo: 0 },
   pista:     { dir: [1, 0.07, 0.02],     dist: 11, alvo: [0, 0.6, 0],     lado: -1, portas: 0, capo: 0 },
   testdrive: { dir: [0.75, 0.6, 0.55],   dist: 8.2, alvo: [0.1, 0.55, 0],  lado: 1,  portas: 1, capo: 1 },
+  // Ao volante: a câmera entra pela porta do motorista (lado +x, que é o lado
+  // da cena "pista") e para na altura dos olhos, olhando o volante e o
+  // conta-giros. fov: lente mais aberta, como o olhar de quem está sentado.
+  cockpit:   { dir: [0, 0.3, -0.95],     dist: 0.72, alvo: [0.34, 0.8, 0.4], lado: 0.55, portas: 1, capo: 0, local: 1, subir: 0.1, cel: 1, fov: 58 },
   // Peça por peça: closes nas peças. local: a câmera gira junto com o carro
   // (se ele foi girado pelo botão), para continuar olhando a mesma peça.
   // O lado esquerdo do carro é +x; a frente é +z. As peças são vistas pelo lado
@@ -278,8 +285,19 @@ function iniciar() {
     };
     facho = chaoLuz(0xfff1dc, 2.4, 3.2, caixa.max.z + 1.3, 0.2);   // facho dos faróis
   }
+  // Disco liso no centro do volante, por cima do relevo do escudo.
+  // O volante é inclinado ~24° para trás; o disco fica paralelo a ele.
+  function cobrirEscudo() {
+    const disco = new Mesh(new CircleGeometry(0.036, 40), new MeshStandardMaterial({ color: 0x17181a, roughness: 0.85, metalness: 0 }));
+    const normal = new Vector3(0, 0.41, -0.91).normalize();
+    disco.position.set(0.34, 0.776, 0.236).addScaledVector(normal, 0.012);
+    disco.lookAt(disco.position.clone().add(normal));
+    disco.layers.set(1);
+    raiz.add(disco);
+  }
   const atual = { dir: new Vector3(...CENAS.topo.dir).normalize(), dist: CENAS.topo.dist, alvo: new Vector3(...CENAS.topo.alvo), lado: 0, giro: 0 };
-  const pedido = { dir: new Vector3(), dist: 0, alvo: new Vector3(), lado: 0, portas: 0, capo: 0, local: 0, subir: 0.16 };
+  const pedido = { dir: new Vector3(), dist: 0, alvo: new Vector3(), lado: 0, portas: 0, capo: 0, local: 0, subir: 0.16, fov: 30, cabine: 0 };
+  atual.fov = 30;
   atual.local = 0;
   atual.subir = 0.16;
   // subir: no celular, quanto a imagem sobe para o carro ficar acima do texto
@@ -340,6 +358,7 @@ function iniciar() {
     pedido.capo = mix(a.capo, b.capo);
     pedido.local = mix(a.local || 0, b.local || 0);
     pedido.subir = mix(a.subir ?? 0.16, b.subir ?? 0.16);
+    pedido.fov = mix(a.fov ?? 30, b.fov ?? 30);
     const la = LUZES[nomeA];
     const lb = LUZES[nomeB];
     luzPedida.chave.set(...la.chave).normalize().lerp(new Vector3(...lb.chave).normalize(), t).normalize();
@@ -349,6 +368,7 @@ function iniciar() {
     luzPedida.estudio = mix(la.estudio, lb.estudio);
     luzPedida.expo = mix(la.expo, lb.expo);
     luzPedida.leds = mix(la.leds, lb.leds);
+    pedido.cabine = mix(la.cabine || 0, lb.cabine || 0);
     // na seção de engenharia o carro some para dar lugar ao motor
     if (engenharia) {
       const r = engenharia.getBoundingClientRect();
@@ -367,6 +387,9 @@ function iniciar() {
     cena.add(raiz);
     raiz.traverse((o) => {
       if (!o.isMesh) return;
+      // o centro do volante tem um escudo que lembra o brasão da marca:
+      // ele some e um disco liso cobre o relevo (o estudo não usa emblemas)
+      if (/airbag_sw/i.test(o.name)) { o.visible = false; return; }
       const nome = o.material?.name || "";
       // vidro deixa a luz entrar na cabine; o resto faz e recebe sombra
       o.castShadow = !/Vidro|Lente/.test(nome);
@@ -387,6 +410,7 @@ function iniciar() {
     contato.scale.set((caixa.max.x - caixa.min.x) * 1.25, (caixa.max.z - caixa.min.z) * 1.12, 1);
     raiz.add(contato); // gira junto com o carro
     acenderLuzes(caixa);
+    cobrirEscudo();
     cores = prepararCores(raiz, caixa);
     vento = criarVento();
     raiz.add(vento.grupo); // gira junto com o carro
@@ -452,6 +476,7 @@ function iniciar() {
     renderer.setPixelRatio(1);
     renderer.setSize(W, H, false);
     camera.aspect = W / H;
+    camera.fov = 30; // a foto usa sempre a lente normal
     camera.clearViewOffset();
     camera.updateProjectionMatrix();
     const giro = atual.giro + giroMonte;
@@ -495,6 +520,8 @@ function iniciar() {
     atual.lado = chegar(atual.lado, pedido.lado, k);
     atual.local = chegar(atual.local, pedido.local, k);
     atual.subir = chegar(atual.subir, pedido.subir, k);
+    atual.fov = chegar(atual.fov, pedido.fov, k);
+    if (Math.abs(camera.fov - atual.fov) > 1e-3) { camera.fov = atual.fov; camera.updateProjectionMatrix(); }
     // abertura: multiplicadores de luz (0 = apagado) e a câmera chegando
     let mFarol = 1, mFacho = 1, mContra = 1, mLuz = 1;
     if (abertura.ativa) {
@@ -533,7 +560,7 @@ function iniciar() {
     }
     if (atual.dir.distanceTo(pedido.dir) > 1e-3 || Math.abs(atual.dist - pedido.dist) > 1e-3 ||
         Math.abs(atual.lado - pedido.lado) > 1e-3 || Math.abs(atual.local - pedido.local) > 1e-3 ||
-        Math.abs(atual.subir - pedido.subir) > 1e-3) mexendo = true;
+        Math.abs(atual.subir - pedido.subir) > 1e-3 || Math.abs(atual.fov - pedido.fov) > 1e-3) mexendo = true;
 
     if (botoes.girando) { atual.giro += dt * 0.6; mexendo = true; }
     // Monte o seu: gira devagar enquanto ninguém escolhe; ao escolher, para na
@@ -604,7 +631,7 @@ function iniciar() {
         h.risco.material.opacity = 0.7 * t * mFarol * escuro;
       }
     }
-    cabine.intensity = Math.max(aberturas.Porta_Esquerda_Abrir || 0, aberturas.Porta_Direita_Abrir || 0) * 1.6;
+    cabine.intensity = Math.max(aberturas.Porta_Esquerda_Abrir || 0, aberturas.Porta_Direita_Abrir || 0, pedido.cabine) * 1.6;
 
     if (mixer) {
       const kp = calmo.matches ? 1 : 1 - Math.exp(-dt * 4);
