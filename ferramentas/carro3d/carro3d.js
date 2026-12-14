@@ -442,7 +442,7 @@ function iniciar() {
     }
     lugar.classList.add("carro-3d--pronto");
     document.documentElement.classList.add("tem-3d");
-    aviso.textContent = "Arraste o carro para girar.";
+    aviso.textContent = ""; // sem dica na tela: o espaço da linha continua, para o botão não subir no carro
     enquadrar();
   };
   if (window.MODELO_GLB_B64) {
@@ -834,7 +834,7 @@ function iniciar() {
     pedirQuadro();
   }
   // o que está por cima do carro (textos, links, botões) continua funcionando normalmente
-  const ocupado = (el) => el?.closest?.("a, button, input, select, textarea, label, summary, .hero__texto p, .topo");
+  const ocupado = (el) => el?.closest?.("a, button, input, select, textarea, label, summary, .topo");
   let toque = false, quadroPonteiro = null, ultimoPonto = null, arrastou = false;
 
   // Girar arrastando: pega o carro com o mouse ou o dedo e arrasta para os
