@@ -243,7 +243,6 @@ html.arrastando-carro, html.arrastando-carro body { cursor: grabbing; user-selec
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.hero__texto p { color: var(--cinza); font-size: var(--t-1); max-width: 30ch; }
 .hero .botao { margin-top: .75rem; }
 
 @keyframes surgir { from { opacity: 0; } to { opacity: 1; } }
