@@ -423,6 +423,12 @@ function iniciar() {
     cockpit = detalharCockpit(raiz, { celular });
     furarDiscos(raiz, { celular, renderer });
     cores = prepararCores(raiz, caixa);
+    // o carro já abre com a combinação marcada no "Monte o seu" (verde, rodas pretas, pinças vermelhas)
+    const monte = document.getElementById("monte-form");
+    for (const parte of ["pintura", "rodas", "pincas"]) {
+      const marcado = monte?.querySelector(`input[name="${parte}"]:checked`);
+      if (marcado) cores.escolher(parte, marcado.value, true);
+    }
     vento = criarVento();
     raiz.add(vento.grupo); // gira junto com o carro
     raiz.add(cabine);
