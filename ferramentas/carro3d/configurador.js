@@ -19,7 +19,8 @@ export const OPCOES = {
     vermelho: { cor: 0xa80b0d, met: 0.35, rug: 0.24 },
   },
   rodas: {
-    // cromadas são as rodas de saída (pedido do Edinardo); a preta é a cor que veio no modelo
+    // cromada = o material base (CROMO); a preta é a cor que veio no modelo.
+    // A combinação com que o site abre é a marcada no HTML do "Monte o seu".
     cromada: null,
     preta: { cor: 0x070809, met: 0.55, rug: 0.38 },
     prata: { cor: 0xb3b8be, met: 0.85, rug: 0.28 },
