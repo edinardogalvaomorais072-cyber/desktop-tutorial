@@ -18,6 +18,7 @@ import { criarVento } from "./vento.js";
 import { detalharCockpit } from "./cockpit.js";
 import { furarDiscos } from "./freios.js";
 import { prepararAsa } from "./asa.js";
+import { porBrasao } from "./brasao.js";
 
 const lugar = document.getElementById("carro-3d");      // espaço do carro no topo (tem a foto de espera)
 const aviso = document.getElementById("carro-estado");
@@ -429,6 +430,7 @@ function iniciar() {
     cockpit = detalharCockpit(raiz, { celular });
     furarDiscos(raiz, { celular, renderer });
     asa = prepararAsa(raiz);
+    porBrasao(raiz, { renderer }); // brasão na ponta do capô (preso ao pivô do capô)
     cores = prepararCores(raiz, caixa);
     // o carro já abre com a combinação marcada no "Monte o seu" (verde, rodas pretas, pinças vermelhas)
     const monte = document.getElementById("monte-form");
