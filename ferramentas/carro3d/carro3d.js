@@ -17,6 +17,7 @@ import { prepararCores, comporFoto } from "./configurador.js";
 import { criarVento } from "./vento.js";
 import { detalharCockpit } from "./cockpit.js";
 import { furarDiscos } from "./freios.js";
+import { prepararAsa } from "./asa.js";
 
 const lugar = document.getElementById("carro-3d");      // espaço do carro no topo (tem a foto de espera)
 const aviso = document.getElementById("carro-estado");
@@ -103,7 +104,10 @@ LUZES.monte_pintura = LUZES.monte_rodas = LUZES.monte_pincas = LUZES.monte;
 const CENAS = {
   topo:      { dir: [-0.66, 0.18, 0.73], dist: 10, alvo: [0, 1.05, 0],    lado: 0,  portas: 0, capo: 0 },
   motor:     { dir: [0.62, 0.16, -0.77], dist: 8.6, alvo: [0, 0.6, -0.4],  lado: 1,  portas: 0, capo: 0 },
-  pista:     { dir: [1, 0.07, 0.02],     dist: 11, alvo: [0, 0.6, 0],     lado: -1, portas: 0, capo: 0 },
+  // Pensado volta a volta: perto da asa traseira, por trás e um pouco de cima,
+  // do lado +x (o mesmo da porta por onde a câmera entra no "Ao volante").
+  // Enquanto a câmera está aqui, a aba da asa abre e fecha (asa.js).
+  pista:     { dir: [0.5, 0.45, -0.74], dist: 4.6, alvo: [-0.2, 1.1, -2], lado: -1, portas: 0, capo: 0, local: 1, subir: 0.3, cel: 1.45 },
   testdrive: { dir: [0.75, 0.6, 0.55],   dist: 8.2, alvo: [0.1, 0.55, 0],  lado: 1,  portas: 1, capo: 1 },
   // Ao volante: a câmera entra pela porta do motorista (lado +x, que é o lado
   // da cena "pista") e para na altura dos olhos, olhando o volante e o
@@ -353,6 +357,8 @@ function iniciar() {
       : (sa.dataset.cena === "aero" ? 1 - t : 0) + (sb.dataset.cena === "aero" ? t : 0);
     pesoTopo = sa === sb ? +(sa.dataset.cena === "topo")
       : (sa.dataset.cena === "topo" ? 1 - t : 0) + (sb.dataset.cena === "topo" ? t : 0);
+    pesoPista = sa === sb ? +(sa.dataset.cena === "pista")
+      : (sa.dataset.cena === "pista" ? 1 - t : 0) + (sb.dataset.cena === "pista" ? t : 0);
     pesoCockpit = sa === sb ? +(sa.dataset.cena === "cockpit")
       : (sa.dataset.cena === "cockpit" ? 1 - t : 0) + (sb.dataset.cena === "cockpit" ? t : 0);
     const a = CENAS[nomeA];
@@ -422,6 +428,7 @@ function iniciar() {
     cobrirEscudo();
     cockpit = detalharCockpit(raiz, { celular });
     furarDiscos(raiz, { celular, renderer });
+    asa = prepararAsa(raiz);
     cores = prepararCores(raiz, caixa);
     // o carro já abre com a combinação marcada no "Monte o seu" (verde, rodas pretas, pinças vermelhas)
     const monte = document.getElementById("monte-form");
@@ -474,6 +481,9 @@ function iniciar() {
   let cockpit = null;
   let pesoCockpit = 0;
   let pesoTopo = 1;
+  // Asa traseira: a aba abre e fecha enquanto a câmera está na seção "pista"
+  let asa = null;
+  let pesoPista = 0;
   // o cronômetro e a hora da tela andam de segundo em segundo enquanto a câmera está dentro
   setInterval(() => { if (cockpit && pesoCockpit > 0.05 && !document.hidden) pedirQuadro(); }, 1000);
   let giroMonte = 0;          // o giro de showroom, somado ao giro do botão
@@ -660,6 +670,7 @@ function iniciar() {
       }
     }
     if (cockpit && cockpit.animar(dt, giroMotor, pesoCockpit > 0.05)) mexendo = true;
+    if (asa && asa.animar(dt, pesoPista > 0.6 && !abertura.ativa, calmo.matches)) mexendo = true;
     cabine.intensity = Math.max(aberturas.Porta_Esquerda_Abrir || 0, aberturas.Porta_Direita_Abrir || 0, pedido.cabine) * 1.6;
 
     if (mixer) {
@@ -685,7 +696,7 @@ function iniciar() {
       camera.clearViewOffset();
     }
     const sombraAgora = [giroTotal, luzAtual.chave.x, luzAtual.chave.y, luzAtual.chave.z,
-      ...Object.values(aberturas)].map((v) => v.toFixed(3)).join();
+      ...Object.values(aberturas), asa ? asa.aberta : 0].map((v) => v.toFixed(3)).join();
     if (sombraAgora !== sombraAntes) { renderer.shadowMap.needsUpdate = true; sombraAntes = sombraAgora; }
     marcarHorizonte();
     posicionarAcao();
