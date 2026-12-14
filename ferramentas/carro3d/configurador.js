@@ -17,7 +17,9 @@ export const OPCOES = {
     azul: { cor: 0x0c1734, met: 0.25, rug: 0.24 },
   },
   rodas: {
-    preta: null,
+    // cromadas são as rodas de saída (pedido do Edinardo); a preta é a cor que veio no modelo
+    cromada: null,
+    preta: { cor: 0x070809, met: 0.55, rug: 0.38 },
     prata: { cor: 0xb3b8be, met: 0.85, rug: 0.28 },
     bronze: { cor: 0x6c5032, met: 0.8, rug: 0.34 },
   },
@@ -28,6 +30,8 @@ export const OPCOES = {
     verde: { cor: 0x5f9c2b, met: 0, rug: 0.35 },
   },
 };
+
+const CROMO = { cor: 0xdde1e6, met: 1, rug: 0.05, reflexo: 1.35 };
 
 const DURACAO_ONDA = 1.5; // segundos
 const DURACAO_ESMAECER = 0.6;
@@ -47,6 +51,14 @@ export function prepararCores(raiz, caixa) {
       o.material = pinca;
     }
   });
+
+  // rodas cromadas: metal claro e quase espelhado, refletindo o estúdio
+  if (roda) {
+    roda.color.setHex(CROMO.cor);
+    roda.metalness = CROMO.met;
+    roda.roughness = CROMO.rug;
+    roda.envMapIntensity = CROMO.reflexo;
+  }
 
   const original = (m) => m && { cor: m.color.clone(), met: m.metalness, rug: m.roughness };
   const base = { pintura: original(pintura), rodas: original(roda), pincas: original(pinca) };

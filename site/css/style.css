@@ -522,6 +522,12 @@ html.arrastando-carro, html.arrastando-carro body { cursor: grabbing; user-selec
   outline-offset: 3px;
   transition: outline-color .15s, transform .15s;
 }
+/* cromo: reflexos de estúdio no lugar da cor lisa */
+.cor__amostra--cromo {
+  background:
+    radial-gradient(circle at 35% 30%, rgb(255 255 255 / .5), transparent 45%),
+    linear-gradient(165deg, #f3f5f7 0%, #a3a9b0 36%, #eef1f3 50%, #575c63 68%, #c9ced4 100%);
+}
 .cor__nome { font-size: .8rem; color: var(--cinza); }
 .cor:hover .cor__amostra { transform: scale(1.06); }
 .cor input:checked + .cor__amostra { outline-color: var(--giz); }
