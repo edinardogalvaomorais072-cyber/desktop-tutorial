@@ -6,7 +6,7 @@
 // para-brisa, como no carro. A peça vai presa ao pivô do capô e abre junto.
 import {
   BufferGeometry, BufferAttribute, Mesh, MeshStandardMaterial, TextureLoader,
-  SRGBColorSpace, Vector3,
+  SRGBColorSpace, Vector3, PlaneGeometry, Matrix4,
 } from "three";
 import { BRASAO } from "./brasao-malha.js";
 
@@ -61,5 +61,30 @@ export function porBrasao(raiz, { url = "img/brasao.webp", renderer = null } = {
   raiz.updateMatrixWorld(true);
   const pivo = raiz.getObjectByName("Pivo_Capo");
   if (pivo) pivo.attach(brasao); // abre e fecha junto com o capô
+  return brasao;
+}
+
+// Brasão no centro do volante (pedido do Edinardo, 14/12). Um plano com a
+// mesma imagem, agora com transparência no formato do escudo
+// (site/img/brasao-volante.webp), deitado sobre o miolo do volante, com o
+// topo do brasão para o alto do volante. centro e normal: o miolo do volante
+// e para onde ele olha (para o motorista).
+export function brasaoNoVolante(raiz, { centro, normal, altura = 0.05, url = "img/brasao-volante.webp", renderer = null } = {}) {
+  const mapa = new TextureLoader().load(url);
+  mapa.colorSpace = SRGBColorSpace;
+  if (renderer) mapa.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const largura = altura * (253 / 320); // proporção da imagem
+  const material = new MeshStandardMaterial({
+    map: mapa, transparent: true, alphaTest: 0.4, metalness: 0.3, roughness: 0.4, envMapIntensity: 0.6,
+  });
+  const brasao = new Mesh(new PlaneGeometry(largura, altura), material);
+  brasao.name = "Brasao_Volante";
+  const z = normal.clone().normalize();
+  const cima = new Vector3(0, 1, 0).sub(z.clone().multiplyScalar(z.y)).normalize(); // alto do volante
+  const x = new Vector3().crossVectors(cima, z).normalize();
+  brasao.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(x, cima, z));
+  brasao.position.copy(centro);
+  brasao.layers.set(1);
+  raiz.add(brasao);
   return brasao;
 }
