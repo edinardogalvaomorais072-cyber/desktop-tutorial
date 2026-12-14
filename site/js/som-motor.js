@@ -1,9 +1,12 @@
 // Som do motor: o ronco do boxer acompanha o conta-giros.
 //
-// O som é feito no próprio navegador (Web Audio), sem arquivos de áudio.
-// Cada camada é um trecho curto do motor num giro fixo, tocado em loop. A
-// velocidade do loop segue o giro, e as camadas vizinhas se misturam.
+// O ronco vem de uma gravação de um GT3 RS cedida pelo dono do site
+// (site/som/). Cada arquivo é um trecho curto do motor num giro fixo,
+// tocado em loop. A velocidade do loop segue o giro, e as camadas vizinhas
+// se misturam. A lenta saiu do carro parado; as outras camadas saíram de uma
+// aceleração, com o giro "desenrolado" para ficar constante em cada trecho.
 //
+// Se as gravações não carregarem, o som é gerado no próprio navegador.
 // Como é gerado: os seis cilindros disparam na ordem 1-6-2-4-3-5, alternando
 // as duas bancadas. Cada disparo é um pulso de pressão no escapamento, com
 // pequenas diferenças entre cilindros e entre ciclos. Os coletores de cada
@@ -22,11 +25,9 @@
   const MIN = 1000;
   const MAX = 9000;
 
-  const GRAVACOES = [
-    // { arquivo: "som/boxer-1000.ogg", rpm: 1000 },
-    // { arquivo: "som/boxer-4000-cheia.ogg", rpm: 4000, carga: "cheia" },
-    // { arquivo: "som/boxer-4000-aliviada.ogg", rpm: 4000, carga: "aliviada" },
-  ];
+  const GRAVACOES = [1000, 1600, 2200, 3000, 4000, 5000, 6000, 7000, 7800]
+    .map((rpm) => ({ arquivo: `som/boxer-${rpm}.wav`, rpm }));
+  // exemplo com carga: { arquivo: "som/boxer-4000-aliviada.wav", rpm: 4000, carga: "aliviada" }
 
   // giros em que o som é gerado; entre eles o loop acelera ou desacelera
   const BASES = [1000, 2000, 3500, 5500, 8000];
@@ -247,7 +248,9 @@
   // camadas: [{ buffer, rpm, carga? }]. Funciona em AudioContext e em
   // OfflineAudioContext (o tempo t de cada chamada vem de quem chama).
 
-  function criarMotor(ctx, camadas, destino) {
+  // gravado: as camadas são gravações reais, que já têm o corpo do escape e o
+  // som do lugar. Aí os filtros só fecham um pouco o som quando o pé sai.
+  function criarMotor(ctx, camadas, destino, gravado) {
     const rand = sorteio(11);
     const ordenadas = camadas.slice().sort((a, b) => a.rpm - b.rpm);
 
@@ -262,7 +265,7 @@
     brilho.type = "lowpass"; brilho.Q.value = 0.6; brilho.frequency.value = 1400;
     const empurra = ctx.createGain();
     const satura = ctx.createWaveShaper();
-    satura.curve = curvaSaturacao(2.4);
+    satura.curve = gravado ? null : curvaSaturacao(2.4);
     satura.oversample = "2x";
     const corte = ctx.createGain(); // corte de giro no limite
     const volume = ctx.createGain();
@@ -275,7 +278,8 @@
     const sala = ctx.createConvolver();
     sala.buffer = respostaSala(ctx);
     const salaGanho = ctx.createGain();
-    salaGanho.gain.value = 0.1;
+    salaGanho.gain.value = gravado ? 0 : 0.1;
+    if (gravado) { graves.gain.value = 0; corpo.gain.value = 0; }
 
     soma.connect(graves).connect(corpo).connect(aspereza).connect(brilho).connect(empurra)
       .connect(satura).connect(corte).connect(volume).connect(limitador).connect(mestre).connect(destino);
@@ -310,7 +314,7 @@
 
     const estalos = [1, 2, 3].map((s) => paraBuffer(ctx, gerarEstalo(s)));
     const estaloGanho = ctx.createGain();
-    estaloGanho.gain.value = 0.55;
+    estaloGanho.gain.value = gravado ? 0.35 : 0.55;
     estaloGanho.connect(empurra);
 
     // giros distintos das camadas, para a mistura
@@ -364,10 +368,17 @@
         v.g.gain.setTargetAtTime(peso, t, 0.03);
       }
 
-      const abre = Math.min(1, 0.25 * n + carga * (0.35 + 0.4 * n));
-      brilho.frequency.setTargetAtTime(1400 * Math.pow(9000 / 1400, abre), t, 0.03);
-      aspereza.gain.setTargetAtTime(-2 + 6 * carga, t, 0.03);
-      empurra.gain.setTargetAtTime(0.7 + 0.9 * carga, t, 0.03);
+      if (gravado) {
+        // pé fora em giro alto: o som fica mais abafado e um pouco mais baixo
+        const fecha = (1 - carga) * n;
+        brilho.frequency.setTargetAtTime(18000 * Math.pow(2600 / 18000, fecha), t, 0.04);
+        empurra.gain.setTargetAtTime(1 - 0.3 * fecha, t, 0.04);
+      } else {
+        const abre = Math.min(1, 0.25 * n + carga * (0.35 + 0.4 * n));
+        brilho.frequency.setTargetAtTime(1400 * Math.pow(9000 / 1400, abre), t, 0.03);
+        aspereza.gain.setTargetAtTime(-2 + 6 * carga, t, 0.03);
+        empurra.gain.setTargetAtTime(0.7 + 0.9 * carga, t, 0.03);
+      }
       const db = -15 + 13 * Math.pow(n, 0.7) + 4 * carga - 3 * (1 - carga) * n;
       volume.gain.setTargetAtTime(Math.pow(10, db / 20), t, 0.03);
       osc1Ganho.gain.setTargetAtTime(2 + 10 * (1 - n), t, 0.1);
@@ -437,16 +448,36 @@
     proxima();
   }
 
+  // os arquivos são baixados quando a pessoa chega perto do motor
+  let baixando = null;
+  function baixarGravacoes() {
+    if (!baixando) {
+      baixando = Promise.all(GRAVACOES.map(async (g) => {
+        const embutido = window.SOM_GRAVACOES_B64 && window.SOM_GRAVACOES_B64[g.arquivo];
+        if (embutido) return Uint8Array.from(atob(embutido), (c) => c.charCodeAt(0)).buffer;
+        const resposta = await fetch(g.arquivo);
+        if (!resposta.ok) throw new Error(g.arquivo);
+        return resposta.arrayBuffer();
+      }));
+      baixando.catch(() => { baixando = null; });
+    }
+    return baixando;
+  }
+  function decodificar(ctx, dados) {
+    // o Safari antigo só aceita a versão com retorno de chamada
+    return new Promise((ok, erro) => {
+      const p = ctx.decodeAudioData(dados.slice(0), ok, erro);
+      if (p && p.catch) p.catch(erro);
+    });
+  }
   async function camadasGravadas(ctx) {
-    return Promise.all(GRAVACOES.map(async (g) => {
-      const resposta = await fetch(g.arquivo);
-      if (!resposta.ok) throw new Error(g.arquivo);
-      const buffer = await ctx.decodeAudioData(await resposta.arrayBuffer());
-      return { buffer, rpm: g.rpm, carga: g.carga };
-    }));
+    const arquivos = await baixarGravacoes();
+    return Promise.all(GRAVACOES.map(async (g, i) => ({
+      buffer: await decodificar(ctx, arquivos[i]), rpm: g.rpm, carga: g.carga,
+    })));
   }
 
-  window.SomMotor = { gerarCamada, criarMotor, camadasGeradas, MIN, MAX };
+  window.SomMotor = { gerarCamada, criarMotor, camadasGeradas, camadasGravadas, MIN, MAX };
 
   // ---------------------------------------------------------------------
   // Na página: liga no primeiro toque no pedal e segue o conta-giros.
@@ -498,12 +529,36 @@
   ["pointerup", "touchend", "keydown"].forEach((ev) =>
     document.addEventListener(ev, destravar, { capture: true, passive: true }));
 
+  // Com gravações, o motor só é montado quando elas estão prontas (é rápido,
+  // porque já foram baixadas). Se falharem, entra o som gerado.
+  let montando = false;
+  let semGravacoes = !GRAVACOES.length;
+  let querLigado = false;
+  function montarMotor() {
+    if (semGravacoes) {
+      motor = criarMotor(ctx, camadasGeradas(ctx), ctx.destination);
+      return;
+    }
+    if (montando) return;
+    montando = true;
+    camadasGravadas(ctx).then((camadas) => {
+      motor = criarMotor(ctx, camadas, ctx.destination, true);
+    }, () => {
+      semGravacoes = true;
+      motor = criarMotor(ctx, camadasGeradas(ctx), ctx.destination);
+    }).then(() => {
+      montando = false;
+      if (querLigado && quer) ligar();
+    });
+  }
+
   function ligar() {
     if (!ctx) criarContexto();
     ctx.resume();
+    querLigado = true;
     if (!motor) {
-      motor = criarMotor(ctx, camadasGeradas(ctx), ctx.destination);
-      if (GRAVACOES.length) trocarPorGravacoes();
+      montarMotor();
+      if (!motor) return;
     }
     ultimoToque = ctx.currentTime;
     if (!ligado) {
@@ -515,26 +570,10 @@
   }
 
   function desligar() {
+    querLigado = false;
     if (!ligado) return;
     ligado = false;
     motor.desligar(ctx.currentTime);
-  }
-
-  async function trocarPorGravacoes() {
-    try {
-      const camadas = await camadasGravadas(ctx);
-      const novo = criarMotor(ctx, camadas, ctx.destination);
-      const velho = motor;
-      motor = novo;
-      if (ligado) {
-        novo.definir(rpm, pe, ctx.currentTime);
-        novo.ligar(ctx.currentTime);
-      }
-      velho.desligar(ctx.currentTime);
-      velho.parar(ctx.currentTime + 1);
-    } catch (e) {
-      // sem as gravações, continua o som gerado
-    }
   }
 
   function passo() {
@@ -568,7 +607,9 @@
 
   // perto do motor, as camadas vão sendo geradas
   const perto = new IntersectionObserver((itens) => {
-    if (itens.some((item) => item.isIntersecting)) prepararAosPoucos();
+    if (!itens.some((item) => item.isIntersecting)) return;
+    if (semGravacoes) prepararAosPoucos();
+    else baixarGravacoes().catch(() => {});
   }, { rootMargin: "600px 0px" });
   secoesSom.forEach((s) => perto.observe(s));
   // quando o motor e o cockpit saem da tela, ou a aba fica escondida, o som some
