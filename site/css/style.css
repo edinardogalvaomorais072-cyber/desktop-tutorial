@@ -497,16 +497,16 @@ html.arrastando-carro, html.arrastando-carro body { cursor: grabbing; user-selec
   margin: 0 auto;
   padding: 4.5rem var(--margem) 2rem;
 }
-.monte__painel { max-width: 26.5rem; }
+.monte__painel { max-width: 28.5rem; }
 .monte h2 { font-size: var(--t-2); }
 .monte__grupo { margin: 1.6rem 0 0; padding: 0; border: 0; min-width: 0; }
 .monte__grupo legend { padding: 0; font-family: var(--titulo); font-weight: 600; font-size: 1.05rem; }
-.cores { display: flex; flex-wrap: wrap; gap: .4rem .25rem; margin-top: .7rem; }
+/* 7 colunas iguais (a pintura tem 7 cores): as três fileiras ficam alinhadas e cabem numa linha só */
+.cores { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .4rem .3rem; margin-top: .7rem; }
 .cor {
   display: grid;
   justify-items: center;
   gap: .4rem;
-  width: 3.5rem;
   cursor: pointer;
   position: relative;
 }
@@ -528,7 +528,7 @@ html.arrastando-carro, html.arrastando-carro body { cursor: grabbing; user-selec
     radial-gradient(circle at 35% 30%, rgb(255 255 255 / .5), transparent 45%),
     linear-gradient(165deg, #f3f5f7 0%, #a3a9b0 36%, #eef1f3 50%, #575c63 68%, #c9ced4 100%);
 }
-.cor__nome { font-size: .8rem; color: var(--cinza); }
+.cor__nome { font-size: .8rem; color: var(--cinza); white-space: nowrap; }
 .cor:hover .cor__amostra { transform: scale(1.06); }
 .cor input:checked + .cor__amostra { outline-color: var(--giz); }
 .cor input:checked ~ .cor__nome { color: var(--giz); }
@@ -574,10 +574,10 @@ html:not(.tem-3d) .monte__grupo, html:not(.tem-3d) .monte__resumo { display: non
   .monte h2 { font-size: 1.45rem; }
   .monte__grupo { margin-top: .6rem; }
   .monte__grupo legend { font-size: .95rem; }
-  .cores { margin-top: .45rem; gap: .3rem .05rem; }
-  .cor { width: 3.1rem; gap: .25rem; }
+  .cores { margin-top: .45rem; gap: .3rem .15rem; }
+  .cor { gap: .25rem; }
   .cor__amostra { width: 1.9rem; height: 1.9rem; }
-  .cor__nome { font-size: .72rem; }
+  .cor__nome { font-size: .66rem; }
   .monte__resumo { margin-top: .7rem; padding-top: .6rem; gap: .5rem .75rem; }
   .monte__resumo p { font-size: .95rem; }
   .monte__acoes .botao--chip { padding: .5rem .85rem; font-size: .85rem; }

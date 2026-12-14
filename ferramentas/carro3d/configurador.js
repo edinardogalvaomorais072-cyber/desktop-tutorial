@@ -15,6 +15,8 @@ export const OPCOES = {
     laranja: { cor: 0xd8561b, rug: 0.3 },
     preto: { cor: 0x09090a, rug: 0.18 },
     azul: { cor: 0x0c1734, met: 0.25, rug: 0.24 },
+    // vermelho metálico, tirado da foto que o Edinardo mandou (só a cor)
+    vermelho: { cor: 0xa80b0d, met: 0.35, rug: 0.24 },
   },
   rodas: {
     // cromadas são as rodas de saída (pedido do Edinardo); a preta é a cor que veio no modelo
