@@ -18,7 +18,7 @@ import { criarVento } from "./vento.js";
 import { detalharCockpit } from "./cockpit.js";
 import { furarDiscos } from "./freios.js";
 import { prepararAsa } from "./asa.js";
-import { porBrasao } from "./brasao.js";
+import { porBrasao, brasaoNoVolante } from "./brasao.js";
 
 const lugar = document.getElementById("carro-3d");      // espaço do carro no topo (tem a foto de espera)
 const aviso = document.getElementById("carro-estado");
@@ -302,6 +302,8 @@ function iniciar() {
     disco.lookAt(disco.position.clone().add(normal));
     disco.layers.set(1);
     raiz.add(disco);
+    // e, por cima do miolo liso, o brasão (pedido do Edinardo para a apresentação)
+    brasaoNoVolante(raiz, { centro: disco.position.clone().addScaledVector(normal, 0.0015), normal, renderer });
   }
   const atual = { dir: new Vector3(...CENAS.topo.dir).normalize(), dist: CENAS.topo.dist, alvo: new Vector3(...CENAS.topo.alvo), lado: 0, giro: 0 };
   const pedido = { dir: new Vector3(), dist: 0, alvo: new Vector3(), lado: 0, portas: 0, capo: 0, local: 0, subir: 0.16, fov: 30, cabine: 0 };
