@@ -418,7 +418,7 @@ html.arrastando-carro, html.arrastando-carro body { cursor: grabbing; user-selec
   transition: opacity .35s ease, transform .35s ease;
 }
 .peca.ativa { opacity: 1; transform: none; }
-.peca h3 { font-size: clamp(var(--t-1), 1rem + 1vw, 1.6rem); font-weight: 600; border-top: 2px solid var(--giz); padding-top: 1.1rem; }
+.peca h3 { font-size: var(--t-1); font-weight: 600; border-top: 2px solid var(--giz); padding-top: 1.1rem; }
 /* a peça recortada entra deslizando um pouco quando o marco dela chega; o
    espaço dela só se abre na peça ativa, então o painel cresce e encolhe macio */
 .peca__foto {
@@ -428,12 +428,12 @@ html.arrastando-carro, html.arrastando-carro body { cursor: grabbing; user-selec
   transition: max-height .6s cubic-bezier(.2, .7, .2, 1), margin-bottom .6s cubic-bezier(.2, .7, .2, 1);
 }
 /* em telas baixas a imagem encolhe para o painel inteiro caber na tela */
-.peca.ativa .peca__foto { max-height: min(16.5rem, 30vh, 100vh - 26rem); margin-bottom: .9rem; }
+.peca.ativa .peca__foto { max-height: min(16.5rem, 30vh, 100vh - 32rem); margin-bottom: .9rem; }
 .peca__foto img {
   display: block;
   width: 100%;
   height: auto;
-  max-height: min(16.5rem, 30vh, 100vh - 26rem);
+  max-height: min(16.5rem, 30vh, 100vh - 32rem);
   object-fit: contain;
   opacity: 0;
   transform: translateX(1.5rem) scale(.97);
@@ -441,8 +441,9 @@ html.arrastando-carro, html.arrastando-carro body { cursor: grabbing; user-selec
 }
 .peca.ativa .peca__foto img { opacity: 1; transform: none; }
 /* peça em pé ou redonda (não tão larga) ganha um pouco mais de altura */
-.peca.ativa .peca__foto--alta { max-height: min(20rem, 34vh, 100vh - 26rem); }
-.peca__foto--alta img { max-height: min(20rem, 34vh, 100vh - 26rem); }
+.peca.ativa .peca__foto--alta { max-height: min(20rem, 34vh, 100vh - 32rem); }
+.peca__foto--alta img { max-height: min(20rem, 34vh, 100vh - 32rem); }
+.peca p { margin-top: .5rem; color: var(--cinza); }
 /* quanto da seção já passou: um traço por peça */
 .pecas__progresso { display: flex; gap: .4rem; margin-top: 1.75rem; }
 .pecas__progresso span { flex: 1; height: 2px; background: var(--linha); transition: background-color .35s; }
@@ -479,6 +480,7 @@ html.arrastando-carro, html.arrastando-carro body { cursor: grabbing; user-selec
   .peca__foto img { max-height: 19vh; }
   .peca.ativa .peca__foto--alta { max-height: 22vh; }
   .peca__foto--alta img { max-height: 22vh; }
+  .peca p { font-size: .95rem; line-height: 1.5; }
   .pecas__progresso { margin-top: 1rem; }
   .pecas__marcos { --marco: 80vh; }
 }
@@ -866,7 +868,7 @@ html:not(.tem-3d) .estudio { display: none; }
    atrás dos textos mantém a leitura sobre ele */
 .tem-3d .hero p, .tem-3d .motor p, .tem-3d .motor h2, .tem-3d .pista p, .tem-3d .pista h2, .tem-3d .pista h3,
 .tem-3d .cockpit h2, .tem-3d .cockpit p, .tem-3d .cockpit dt, .tem-3d .cockpit dd,
-.tem-3d .test-drive p, .tem-3d .test-drive h2, .tem-3d .test-drive label, .tem-3d .pecas h2, .tem-3d .peca h3,
+.tem-3d .test-drive p, .tem-3d .test-drive h2, .tem-3d .test-drive label, .tem-3d .pecas h2, .tem-3d .peca h3, .tem-3d .pecas p,
 .tem-3d .monte h2, .tem-3d .monte legend, .tem-3d .monte p {
   text-shadow: 0 0 .9em rgb(16 17 19 / .85), 0 0 .3em rgb(16 17 19 / .6);
 }
