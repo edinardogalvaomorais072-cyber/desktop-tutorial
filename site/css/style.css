@@ -533,35 +533,58 @@ html.arrastando-carro, html.arrastando-carro body { cursor: grabbing; user-selec
 .cor input:checked + .cor__amostra { outline-color: var(--giz); }
 .cor input:checked ~ .cor__nome { color: var(--giz); }
 .cor input:focus-visible + .cor__amostra { outline: 2px dashed var(--giz); }
-/* pacote Weissach: um botão liga/desliga, com uma amostra de carbono no lugar da cor */
+/* pacote Weissach: um liga/desliga, não uma cor. A linha junta a amostra de
+   carbono, o nome do pacote no lugar da legenda e uma chave que desliza */
 .pacote {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
   align-items: center;
-  gap: .75rem;
-  margin-top: .7rem;
+  gap: .8rem;
   cursor: pointer;
   position: relative;
 }
 .pacote input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+/* sarja de carbono em miniatura: xadrez fino inclinado, com o brilho das outras amostras */
 .pacote__amostra {
-  flex: none;
   width: 2.3rem;
   height: 2.3rem;
   border-radius: 50%;
   background:
-    radial-gradient(circle at 35% 30%, rgb(255 255 255 / .22), transparent 55%),
-    repeating-linear-gradient(45deg, #121315 0 3px, #2e3136 3px 6px),
-    #1a1c1f;
+    radial-gradient(circle at 35% 30%, rgb(255 255 255 / .26), transparent 55%),
+    repeating-conic-gradient(from 45deg, #33373d 0 25%, #121316 0 50%) 0 0 / 6px 6px;
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / .16), 0 3px 8px rgb(0 0 0 / .45);
-  outline: 2px solid transparent;
-  outline-offset: 3px;
-  transition: outline-color .15s, transform .15s;
+  transition: transform .15s;
 }
-.pacote__nome { font-size: .9rem; color: var(--cinza); }
+.pacote__texto { display: grid; gap: .1rem; min-width: 0; }
+.pacote__titulo { font-family: var(--titulo); font-weight: 600; font-size: 1.05rem; color: var(--giz); }
+.pacote__nome { font-size: .85rem; color: var(--cinza); transition: color .15s; }
+.pacote__chave {
+  position: relative;
+  width: 2.6rem;
+  height: 1.45rem;
+  border-radius: 1rem;
+  box-shadow: inset 0 0 0 1.5px rgb(231 230 225 / .4);
+  transition: background-color .2s, box-shadow .2s;
+}
+.pacote__chave::after {
+  content: "";
+  position: absolute;
+  top: .25rem;
+  left: .25rem;
+  width: .95rem;
+  height: .95rem;
+  border-radius: 50%;
+  background: var(--cinza);
+  transition: transform .2s cubic-bezier(.3, .7, .3, 1), background-color .2s;
+}
 .pacote:hover .pacote__amostra { transform: scale(1.06); }
-.pacote input:checked + .pacote__amostra { outline-color: var(--giz); }
-.pacote input:checked ~ .pacote__nome { color: var(--giz); }
-.pacote input:focus-visible + .pacote__amostra { outline: 2px dashed var(--giz); }
+.pacote input:checked ~ .pacote__texto .pacote__nome { color: var(--giz); }
+.pacote input:checked ~ .pacote__chave { background: var(--giz); box-shadow: none; }
+.pacote input:checked ~ .pacote__chave::after { transform: translateX(1.15rem); background: #1a1c1e; }
+.pacote input:focus-visible ~ .pacote__chave { outline: 2px dashed var(--giz); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  .pacote__chave, .pacote__chave::after { transition: none; }
+}
 .monte__resumo {
   display: flex;
   flex-wrap: wrap;
@@ -572,7 +595,7 @@ html.arrastando-carro, html.arrastando-carro body { cursor: grabbing; user-selec
   padding-top: 1.1rem;
   border-top: 2px solid var(--giz);
 }
-.monte__resumo p { color: var(--giz); font-family: var(--titulo); font-weight: 600; font-size: 1.05rem; max-width: 22ch; }
+.monte__resumo p { color: var(--giz); font-family: var(--titulo); font-weight: 600; font-size: 1.05rem; max-width: 26ch; text-wrap: balance; }
 .monte__acoes { display: flex; flex-wrap: wrap; gap: .5rem; }
 .monte__acoes [hidden] { display: none; }
 .monte__sem3d { margin-top: 1rem; color: var(--cinza); }
@@ -607,9 +630,10 @@ html:not(.tem-3d) .monte__grupo, html:not(.tem-3d) .monte__resumo { display: non
   .cor { gap: .25rem; }
   .cor__amostra { width: 1.9rem; height: 1.9rem; }
   .cor__nome { font-size: .66rem; }
-  .pacote { margin-top: .45rem; gap: .6rem; }
+  .pacote { gap: .65rem; }
   .pacote__amostra { width: 1.9rem; height: 1.9rem; }
-  .pacote__nome { font-size: .8rem; }
+  .pacote__titulo { font-size: .95rem; }
+  .pacote__nome { font-size: .78rem; }
   .monte__resumo { margin-top: .7rem; padding-top: .6rem; gap: .5rem .75rem; }
   .monte__resumo p { font-size: .95rem; }
   .monte__acoes .botao--chip { padding: .5rem .85rem; font-size: .85rem; }
