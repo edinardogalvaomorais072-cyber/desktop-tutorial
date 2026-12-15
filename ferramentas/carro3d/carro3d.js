@@ -19,6 +19,7 @@ import { detalharCockpit } from "./cockpit.js";
 import { furarDiscos } from "./freios.js";
 import { prepararAsa } from "./asa.js";
 import { porBrasao, brasaoNoVolante } from "./brasao.js";
+import { prepararCarbono } from "./carbono.js";
 
 const lugar = document.getElementById("carro-3d");      // espaço do carro no topo (tem a foto de espera)
 const aviso = document.getElementById("carro-estado");
@@ -100,7 +101,7 @@ const LUZES = {
   // monte o seu: luz clara de showroom, igual nas três paradas
   monte:     { chave: [-0.5, 1, 0.45],  forca: 3.2, cor: 0xffffff, contra: 1.8, estudio: 2.6, expo: 1.12, leds: 1.0 },
 };
-LUZES.monte_pintura = LUZES.monte_rodas = LUZES.monte_pincas = LUZES.monte;
+LUZES.monte_pintura = LUZES.monte_rodas = LUZES.monte_pincas = LUZES.monte_weissach = LUZES.monte;
 
 const CENAS = {
   topo:      { dir: [-0.66, 0.18, 0.73], dist: 10, alvo: [0, 1.05, 0],    lado: 0,  portas: 0, capo: 0 },
@@ -130,6 +131,8 @@ const CENAS = {
   monte_pintura:{ dir: [-0.93, 0.15, 0.34], dist: 9.4,  alvo: [0, 0.6, 0.05],     lado: -1, portas: 0, capo: 0, subir: 0.33, cel: 1.75 },
   monte_rodas:  { dir: [-0.88, 0.12, 0.46], dist: 3.7,  alvo: [-0.8, 0.36, 1.2],  lado: -1, portas: 0, capo: 0, subir: 0.33, cel: 1.6 },
   monte_pincas: { dir: [-0.98, 0.06, 0.18], dist: 2.9,  alvo: [-0.8, 0.36, 1.16], lado: -1, portas: 0, capo: 0, subir: 0.33, cel: 1.6 },
+  // pacote Weissach: de cima e pela frente, para ver capô, teto e retrovisor
+  monte_weissach:{ dir: [-0.6, 0.62, 0.5], dist: 8.6, alvo: [0, 0.75, 0.25],    lado: -1, portas: 0, capo: 0, subir: 0.33, cel: 1.6 },
 };
 
 function falhar() {
@@ -434,12 +437,14 @@ function iniciar() {
     asa = prepararAsa(raiz);
     porBrasao(raiz, { renderer }); // brasão na ponta do capô (preso ao pivô do capô)
     cores = prepararCores(raiz, caixa);
+    carbono = prepararCarbono(raiz, { renderer });
     // o carro já abre com a combinação marcada no "Monte o seu" (verde, rodas pretas, pinças vermelhas)
     const monte = document.getElementById("monte-form");
     for (const parte of ["pintura", "rodas", "pincas"]) {
       const marcado = monte?.querySelector(`input[name="${parte}"]:checked`);
       if (marcado) cores.escolher(parte, marcado.value, true);
     }
+    if (monte?.querySelector('input[name="weissach"]')?.checked) carbono.ligar(true);
     vento = criarVento();
     raiz.add(vento.grupo); // gira junto com o carro
     raiz.add(cabine);
@@ -476,6 +481,7 @@ function iniciar() {
 
   // Monte o seu ------------------------------------------------------------
   let cores = null;
+  let carbono = null;        // pacote Weissach (carbono.js)
   let focoMonte = "monte";   // qual parada da seção está valendo
   let pesoMonte = 0;          // 0 a 1: quanto a câmera está na seção
   // Aerodinâmica: linhas de vento
@@ -492,10 +498,11 @@ function iniciar() {
   setInterval(() => { if (cockpit && pesoCockpit > 0.05 && !document.hidden) pedirQuadro(); }, 1000);
   let giroMonte = 0;          // o giro de showroom, somado ao giro do botão
   let voltaFoco = null;
-  const FOCOS = { pintura: "monte_pintura", rodas: "monte_rodas", pincas: "monte_pincas" };
+  const FOCOS = { pintura: "monte_pintura", rodas: "monte_rodas", pincas: "monte_pincas", weissach: "monte_weissach" };
   window.addEventListener("configurar", (e) => {
     const { parte, valor } = e.detail || {};
-    if (cores) cores.escolher(parte, valor, calmo.matches);
+    if (parte === "weissach") { if (carbono) carbono.ligar(valor); }
+    else if (cores) cores.escolher(parte, valor, calmo.matches);
     focoMonte = FOCOS[parte] || "monte";
     // depois de um tempo sem escolher nada, volta a girar
     clearTimeout(voltaFoco);

@@ -533,6 +533,35 @@ html.arrastando-carro, html.arrastando-carro body { cursor: grabbing; user-selec
 .cor input:checked + .cor__amostra { outline-color: var(--giz); }
 .cor input:checked ~ .cor__nome { color: var(--giz); }
 .cor input:focus-visible + .cor__amostra { outline: 2px dashed var(--giz); }
+/* pacote Weissach: um botão liga/desliga, com uma amostra de carbono no lugar da cor */
+.pacote {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  margin-top: .7rem;
+  cursor: pointer;
+  position: relative;
+}
+.pacote input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.pacote__amostra {
+  flex: none;
+  width: 2.3rem;
+  height: 2.3rem;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 35% 30%, rgb(255 255 255 / .22), transparent 55%),
+    repeating-linear-gradient(45deg, #121315 0 3px, #2e3136 3px 6px),
+    #1a1c1f;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .16), 0 3px 8px rgb(0 0 0 / .45);
+  outline: 2px solid transparent;
+  outline-offset: 3px;
+  transition: outline-color .15s, transform .15s;
+}
+.pacote__nome { font-size: .9rem; color: var(--cinza); }
+.pacote:hover .pacote__amostra { transform: scale(1.06); }
+.pacote input:checked + .pacote__amostra { outline-color: var(--giz); }
+.pacote input:checked ~ .pacote__nome { color: var(--giz); }
+.pacote input:focus-visible + .pacote__amostra { outline: 2px dashed var(--giz); }
 .monte__resumo {
   display: flex;
   flex-wrap: wrap;
@@ -578,6 +607,9 @@ html:not(.tem-3d) .monte__grupo, html:not(.tem-3d) .monte__resumo { display: non
   .cor { gap: .25rem; }
   .cor__amostra { width: 1.9rem; height: 1.9rem; }
   .cor__nome { font-size: .66rem; }
+  .pacote { margin-top: .45rem; gap: .6rem; }
+  .pacote__amostra { width: 1.9rem; height: 1.9rem; }
+  .pacote__nome { font-size: .8rem; }
   .monte__resumo { margin-top: .7rem; padding-top: .6rem; gap: .5rem .75rem; }
   .monte__resumo p { font-size: .95rem; }
   .monte__acoes .botao--chip { padding: .5rem .85rem; font-size: .85rem; }

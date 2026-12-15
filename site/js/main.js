@@ -198,15 +198,18 @@ const monte = document.getElementById("monte-form");
 if (monte) {
   const resumo = document.getElementById("monte-resumo");
   const escolha = (grupo) => monte.querySelector(`input[name="${grupo}"]:checked`);
-  const frase = () =>
-    `${escolha("pintura").dataset.nome}, rodas ${escolha("rodas").dataset.plural} e pinças ${escolha("pincas").dataset.plural}.`;
+  const weissach = monte.querySelector('input[name="weissach"]');
+  const frase = () => weissach?.checked
+    ? `${escolha("pintura").dataset.nome}, rodas ${escolha("rodas").dataset.plural}, pinças ${escolha("pincas").dataset.plural} e pacote Weissach.`
+    : `${escolha("pintura").dataset.nome}, rodas ${escolha("rodas").dataset.plural} e pinças ${escolha("pincas").dataset.plural}.`;
 
   monte.addEventListener("submit", (e) => e.preventDefault());
   monte.addEventListener("change", (e) => {
     const campo = e.target;
-    if (campo.type !== "radio") return;
+    if (campo.type !== "radio" && campo.type !== "checkbox") return;
     resumo.textContent = frase();
-    window.dispatchEvent(new CustomEvent("configurar", { detail: { parte: campo.name, valor: campo.value } }));
+    const valor = campo.type === "checkbox" ? campo.checked : campo.value;
+    window.dispatchEvent(new CustomEvent("configurar", { detail: { parte: campo.name, valor } }));
   });
 
   // Foto: o carro 3D desenha a imagem e devolve o endereço dela em "foto-pronta"
