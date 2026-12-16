@@ -235,6 +235,73 @@ def tampa_porta_malas(passo=0.01, fundo=0.04):
     print('tampa faces', len(me.polygons))
 tampa_porta_malas()
 
+# parede no vão das portas: o modelo não tem a parede entre o painel e a coluna
+# da porta, e com a porta aberta via-se o para-lama por dentro e o pneu (o
+# Edinardo pediu para preencher). São duas faces escuras paradas no carro:
+# uma sai da dobradiça a 70° (a porta abre 66°, então nunca encosta nela) e a
+# outra fecha até o lado do painel, como o fundo do vão do pé.
+def bvh_regiao(cmin, cmax):
+    objs = []
+    for o in malhas():
+        if o.name.startswith(('Tampa_', 'Parede_')): continue
+        p = o.parent
+        while p and not p.name.startswith('Pivo_Porta'): p = p.parent
+        if p: continue
+        if any(m and 'Vidro' in m.name for m in o.data.materials): continue
+        bb = [o.matrix_world @ Vector(c) for c in o.bound_box]
+        mn = Vector(map(min, *bb)); mx = Vector(map(max, *bb))
+        if all(mn[i] <= cmax[i] and mx[i] >= cmin[i] for i in range(3)): objs.append(o)
+    return bvh_de(objs)
+def parede_porta(lado, z0=0.08, z1=0.82, ang=70, comp=0.30, ate=0.40):
+    arv = bvh_regiao(Vector((min(lado * 0.35, lado * 0.95), -1.12, 0.0)), Vector((max(lado * 0.35, lado * 0.95), -0.65, 1.3)))
+    a = math.radians(ang)
+    p0 = Vector((lado * 0.858, -0.735))
+    p1 = p0 + comp * Vector((-lado * math.cos(a), -math.sin(a)))
+    p2 = Vector((lado * ate, p1.y))
+    bm = bmesh.new()
+    def coluna(q):
+        # topo logo abaixo da primeira superfície por cima (para-lama, painel),
+        # para a parede nunca furar a lataria; base no assoalho ou na soleira
+        cima = arv.ray_cast(Vector((q.x, q.y, 0.3)), Vector((0, 0, 1)))
+        baixo = arv.ray_cast(Vector((q.x, q.y, 0.3)), Vector((0, 0, -1)))
+        zt = min(z1, cima[0].z - 0.03) if cima[0] is not None else z1
+        zb = max(z0, baixo[0].z) if baixo[0] is not None else z0
+        return bm.verts.new((q.x, q.y, zb)), bm.verts.new((q.x, q.y, max(zt, zb + 0.05)))
+    def faixa(q0, q1, n=14):
+        col = [coluna(q0.lerp(q1, i / n)) for i in range(n + 1)]
+        for (a0, a1), (b0, b1) in zip(col, col[1:]): bm.faces.new([a0, b0, b1, a1])
+    faixa(p0, p1); na = len(bm.faces); faixa(p1, p2)
+    for f in list(bm.faces)[:na]: f.material_index = 1  # batente: cor do carro
+    bm.normal_update()
+    nome = 'Parede_Porta_' + ('E' if lado > 0 else 'D')
+    me = bpy.data.meshes.new(nome); bm.to_mesh(me); bm.free()
+    m = bpy.data.materials.get('Plastico_Vao')
+    if not m:
+        # mesmo jeito do plástico liso do acabamento interno (preto com brilho)
+        m = bpy.data.materials.new('Plastico_Vao'); m.use_nodes = True; m.use_backface_culling = False
+        b = m.node_tree.nodes['Principled BSDF']
+        b.inputs['Base Color'].default_value = (0, 0, 0, 1); b.inputs['Roughness'].default_value = 0.37
+    me.materials.append(m); me.materials.append(bpy.data.materials['Pintura'])
+    ob = bpy.data.objects.new(nome, me); sc.collection.objects.link(ob); ob.parent = raiz
+    zs = [v.co.z for v in me.vertices]; print(nome, 'z', round(min(zs), 3), round(max(zs), 3))
+for lado in (1, -1): parede_porta(lado)
+
+# soleira: o modelo também não tem o topo da soleira; com a porta aberta via-se
+# o fundo do carro num canal entre o carpete e a lateral. Uma faixa na cor do
+# carro fecha esse canal, da frente do vão do pé até o fim da porta.
+def soleira(lado, z=0.20, xi=0.615, xo=0.835, y0=-1.017, y1=0.62, n=40):
+    bm = bmesh.new()
+    xs = [lado * xi, lado * (xi + xo) / 2, lado * xo]
+    lin = [[bm.verts.new((x, y0 + (y1 - y0) * j / n, z)) for x in xs] for j in range(n + 1)]
+    for j in range(n):
+        for i in range(2): bm.faces.new([lin[j][i], lin[j][i + 1], lin[j + 1][i + 1], lin[j + 1][i]])
+    bm.normal_update()
+    nome = 'Soleira_' + ('E' if lado > 0 else 'D')
+    me = bpy.data.meshes.new(nome); bm.to_mesh(me); bm.free()
+    me.materials.append(bpy.data.materials['Pintura'])
+    ob = bpy.data.objects.new(nome, me); sc.collection.objects.link(ob); ob.parent = raiz
+for lado in (1, -1): soleira(lado)
+
 # ----------------------------------------------------------------- asa (DRS)
 O['Wing_Adjust_48'].name = 'DRS_1'
 
