@@ -135,6 +135,24 @@ const CENAS = {
   monte_weissach:{ dir: [-0.6, 0.62, 0.5], dist: 8.6, alvo: [0, 0.75, 0.25],    lado: -1, portas: 0, capo: 0, subir: 0.33, cel: 1.6 },
 };
 
+// Letreiro PORSCHE da asa (modelo Weissach). Ele fica na face de trás da asa,
+// que quase não pega luz, e o branco aparecia cinza escuro; o Edinardo pediu
+// "um branco bem branco". O letreiro ganha um material próprio que brilha com a
+// própria textura, então fica branco com qualquer luz. O letreiro da traseira
+// usa o mesmo material de origem e não muda.
+function clarearLetreiroAsa(raiz) {
+  const letreiro = raiz.getObjectByName("EXT_DECAL_REAR_1_46_m");
+  if (!letreiro?.material?.map) return;
+  const m = letreiro.material.clone();
+  m.name = "Letreiro_Asa";
+  m.color.setHex(0xffffff);
+  m.emissive.setHex(0xffffff);
+  m.emissiveMap = m.map;
+  m.emissiveIntensity = 1;
+  m.roughness = 0.45;
+  letreiro.material = m;
+}
+
 function falhar() {
   if (abertura.ativa) soltarCortina(true);
   lugar.classList.add("carro-3d--falhou");
@@ -439,6 +457,7 @@ function iniciar() {
     asa = prepararAsa(raiz);
     if (!weissach) porBrasao(raiz, { renderer }); // brasão na ponta do capô (preso ao pivô do capô)
     cores = prepararCores(raiz, caixa);
+    clarearLetreiroAsa(raiz);
     carbono = prepararCarbono(raiz, { renderer });
     // o carro já abre com a combinação marcada no "Monte o seu" (verde, rodas pretas, pinças vermelhas)
     const monte = document.getElementById("monte-form");
