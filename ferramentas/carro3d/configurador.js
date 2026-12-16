@@ -175,30 +175,31 @@ export function comporFoto(carro, horizonte, luzX, legenda) {
   const vh = h / 100;
 
   const parede = c.createLinearGradient(0, 0, 0, horizonte);
-  parede.addColorStop(0, "#0d0e10");
-  parede.addColorStop(Math.max(0, 1 - 50 * vh / horizonte), "#141518");
-  parede.addColorStop(Math.max(0, 1 - 12 * vh / horizonte), "#1d1f22");
-  parede.addColorStop(1, "#191b1e");
+  // mesma garagem do CSS (.estudio): parede quase preta e chão de concreto escuro
+  parede.addColorStop(0, "#060607");
+  parede.addColorStop(Math.max(0, 1 - 40 * vh / horizonte), "#0a0b0c");
+  parede.addColorStop(Math.max(0, 1 - 6 * vh / horizonte), "#111215");
+  parede.addColorStop(1, "#131417");
   c.fillStyle = parede;
   c.fillRect(0, 0, w, horizonte);
-  const softbox = c.createRadialGradient(luzX, horizonte - 30 * vh, 0, luzX, horizonte - 30 * vh, 0.44 * w * 0.7);
-  softbox.addColorStop(0, "rgba(128,133,143,.34)");
-  softbox.addColorStop(1, "rgba(128,133,143,0)");
+  const softbox = c.createRadialGradient(luzX, horizonte - 34 * vh, 0, luzX, horizonte - 34 * vh, 0.52 * w * 0.7);
+  softbox.addColorStop(0, "rgba(176,190,214,.1)");
+  softbox.addColorStop(1, "rgba(176,190,214,0)");
   c.fillStyle = softbox;
   c.fillRect(0, 0, w, horizonte);
 
   const topoChao = horizonte - 1.6 * vh;
   const chao = c.createLinearGradient(0, topoChao, 0, h);
-  chao.addColorStop(0, "#2a2c30");
-  chao.addColorStop(Math.min(1, 3.5 * vh / (h - topoChao)), "#36383c");
-  chao.addColorStop(Math.min(1, 18 * vh / (h - topoChao)), "#323438");
-  chao.addColorStop(1, "#24262a");
+  chao.addColorStop(0, "#131416");
+  chao.addColorStop(Math.min(1, 3.5 * vh / (h - topoChao)), "#18191c");
+  chao.addColorStop(Math.min(1, 18 * vh / (h - topoChao)), "#17181b");
+  chao.addColorStop(1, "#0e0f10");
   c.fillStyle = chao;
   c.fillRect(0, topoChao, w, h - topoChao);
   // a curva do fundo infinito: a parede se desfaz no chão, sem linha
   const curva = c.createLinearGradient(0, topoChao, 0, topoChao + 3.2 * vh);
-  curva.addColorStop(0, "#191b1e");
-  curva.addColorStop(1, "rgba(25,27,30,0)");
+  curva.addColorStop(0, "#131417");
+  curva.addColorStop(1, "rgba(19,20,23,0)");
   c.fillStyle = curva;
   c.fillRect(0, topoChao, w, 3.2 * vh);
 

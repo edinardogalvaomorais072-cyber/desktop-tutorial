@@ -897,10 +897,10 @@ html:not(.tem-3d) .monte__grupo, html:not(.tem-3d) .monte__resumo { display: non
   .etapa, .palco-3d { transition: none; }
 }
 
-/* Estúdio fotográfico atrás do carro ----------------------------------------
-   Parede em degradê que clareia no alto à direita, chão de epóxi fosco um pouco
-   mais claro e uma curva sem emenda entre os dois (fundo infinito). O carro3d.js
-   move o horizonte (--horizonte) e a luz (--luz-x) junto com a câmera. */
+/* Garagem atrás do carro ------------------------------------------------------
+   Parede quase preta, com um respingo frio da luminária de hexágonos no alto, e
+   o chão de concreto escuro ao longe (o tapete de placas perto do carro é 3D).
+   O carro3d.js move o horizonte (--horizonte) e a luz (--luz-x) com a câmera. */
 .estudio {
   --horizonte: 62vh;
   --luz-x: 60vw;
@@ -908,20 +908,19 @@ html:not(.tem-3d) .monte__grupo, html:not(.tem-3d) .monte__resumo { display: non
   inset: 0;
   z-index: -2;
   pointer-events: none;
-  /* parede: escura à esquerda e no alto, clareando onde bate o softbox, e um
-     pouco mais escura logo acima da curva do chão, como na foto de estúdio */
+  /* parede: preta no alto, com a luz da luminária batendo de leve acima do
+     carro e uma faixa um pouco mais clara rente ao chão */
   background:
-    radial-gradient(ellipse 44vw 52vh at var(--luz-x) calc(var(--horizonte) - 30vh), rgb(128 133 143 / .34), transparent 70%),
+    radial-gradient(ellipse 52vw 38vh at var(--luz-x) calc(var(--horizonte) - 34vh), rgb(176 190 214 / .1), transparent 70%),
     linear-gradient(to bottom,
-      #0d0e10 0,
-      #141518 calc(var(--horizonte) - 50vh),
-      #1d1f22 calc(var(--horizonte) - 12vh),
-      #191b1e var(--horizonte));
+      #060607 0,
+      #0a0b0c calc(var(--horizonte) - 40vh),
+      #111215 calc(var(--horizonte) - 6vh),
+      #131417 var(--horizonte));
   transition: opacity .25s linear;
 }
-/* chão de epóxi fosco: mais claro que a parede, com a luz caindo atrás do
-   carro e escurecendo perto de quem olha. A borda de cima é a curva do fundo
-   infinito: uma passagem curta e suave, sem linha. */
+/* chão de concreto escuro ao longe: o tapete 3D some nele. A borda de cima é
+   a junção com a parede, curta e sem linha dura. */
 .estudio::before {
   content: "";
   position: absolute;
@@ -930,8 +929,8 @@ html:not(.tem-3d) .monte__grupo, html:not(.tem-3d) .monte__resumo { display: non
   top: calc(var(--horizonte) - 1.6vh);
   bottom: 0;
   background:
-    radial-gradient(ellipse 50vw 24vh at var(--luz-x) 5vh, rgb(150 155 163 / .18), transparent 70%),
-    linear-gradient(to bottom, #2a2c30 0, #36383c 3.5vh, #323438 18vh, #282a2e 48vh, #1e2023 95vh);
+    radial-gradient(ellipse 50vw 24vh at var(--luz-x) 5vh, rgb(150 158 170 / .07), transparent 70%),
+    linear-gradient(to bottom, #131416 0, #18191c 3.5vh, #17181b 18vh, #131416 48vh, #0e0f10 95vh);
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 3.2vh);
   mask-image: linear-gradient(to bottom, transparent 0, #000 3.2vh);
 }
