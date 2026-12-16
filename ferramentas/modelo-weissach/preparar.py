@@ -179,9 +179,10 @@ def bvh_de(objs):
     return BVHTree.FromPolygons(vs, fs)
 arvore = bvh_de(pele)
 for o in pele: prender(o, P['Capo'])
-# vai junto com o capô: o que encosta na pele dele (brasão do nariz, grades)
-# e, na frente do para-brisa, os dutos das saídas de ar, que descem até 20 cm
-def no_capo(p): return abs(p.x) < 0.65 and -2.25 < p.y < -0.84 and p.z > 0.4
+# vai junto com o capô só o que encosta na pele dele (menos de 5 cm) e, na
+# ponta, o brasão do nariz, que fica preso no capô de carbono. Os dutos das
+# saídas de ar ficam no carro (pedido do Edinardo: "não quero que suba tudo").
+def no_capo(p): return abs(p.x) < 0.62 and -2.25 < p.y < -0.84 and p.z > 0.5
 ncap = 0
 for o in malhas():
     if o in pele or o.parent and o.parent.name.startswith('Pivo'): continue
@@ -192,14 +193,47 @@ for o in malhas():
         if not all(no_capo(p) for p in r['pts']): continue
         ds = [arvore.find_nearest(p)[3] for p in r['pts']]
         mx = Vector(map(max, *r['pts'])) if len(r['pts']) > 1 else r['pts'][0]
-        mn = Vector(map(min, *r['pts'])) if len(r['pts']) > 1 else r['pts'][0]
-        duto = min(ds) < 0.03 and max(ds) < 0.22 and mx.y < -1.1 and abs((mn.x + mx.x) / 2) < 0.45
-        if max(ds) < 0.05 or duto: fs += r['faces']
+        no_nariz = mx.y < -2.0
+        if (max(ds) < 0.05 and not no_nariz) or (no_nariz and max(ds) < 0.01): fs += r['faces']
     if not fs: continue
     if len(fs) == len(o.data.polygons): prender(o, P['Capo'])
     else: prender(separar(o, fs, o.name + '_capo'), P['Capo'])
     ncap += 1
 print('capo pecas', ncap)
+
+# tampa do porta-malas: no primeiro modelo, com o capô aberto, aparecia uma
+# tampa escura lisa no lugar do vão, e o Edinardo pediu para ficar assim
+# ("cobrir a parte que estava aparecendo"). É uma superfície tirada da forma
+# do capô fechado (raios de cima para baixo na pele dele), 4 cm para dentro,
+# parada no carro. Ela esconde os dutos e o fundo do porta-malas.
+def tampa_porta_malas(passo=0.01, fundo=0.04):
+    xs = [-0.76 + i * passo for i in range(int(1.52 / passo) + 1)]
+    ys = [-2.22 + j * passo for j in range(int((2.22 - 0.9) / passo) + 1)]
+    alt = {}
+    for i, x in enumerate(xs):
+        for j, y in enumerate(ys):
+            h = arvore.ray_cast(Vector((x, y, 2.0)), Vector((0, 0, -1)))
+            if h[0] is not None: alt[i, j] = h[0].z - fundo
+    bm = bmesh.new(); vv = {}
+    def v(i, j):
+        if (i, j) not in vv: vv[i, j] = bm.verts.new((xs[i], ys[j], alt[i, j]))
+        return vv[i, j]
+    for i in range(len(xs) - 1):
+        for j in range(len(ys) - 1):
+            q = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
+            if all(k in alt for k in q): bm.faces.new([v(*k) for k in q])
+    bm.normal_update()
+    me = bpy.data.meshes.new('Tampa_Porta_Malas'); bm.to_mesh(me); bm.free()
+    for f in me.polygons: f.use_smooth = True
+    m = bpy.data.materials.new('Tampa_Porta_Malas'); m.use_nodes = True
+    b = m.node_tree.nodes['Principled BSDF']
+    b.inputs['Base Color'].default_value = (0.006, 0.0065, 0.007, 1)
+    b.inputs['Roughness'].default_value = 0.88
+    me.materials.append(m)
+    ob = bpy.data.objects.new('Tampa_Porta_Malas', me); sc.collection.objects.link(ob)
+    ob.parent = raiz
+    print('tampa faces', len(me.polygons))
+tampa_porta_malas()
 
 # ----------------------------------------------------------------- asa (DRS)
 O['Wing_Adjust_48'].name = 'DRS_1'
