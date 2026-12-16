@@ -61,6 +61,46 @@ a { color: inherit; }
   transition: background-color .15s, color .15s;
 }
 .botao:hover { background: transparent; color: var(--giz); }
+/* Vidro fosco (pedido do Edinardo, com uma imagem de referência): o fundo dos
+   botões claros vira um vidro translúcido que borra o que está atrás, com
+   borda fina clara e um brilho de arco-íris bem leve na quina, como a borda
+   de um vidro. Vale para os botões principais e para o "Abrir" das peças. */
+.botao:not(.botao--chip):not(.botao--contorno) { position: relative; border-radius: 10px; }
+.botao:not(.botao--chip):not(.botao--contorno), .peca-acao {
+  isolation: isolate;
+  background:
+    linear-gradient(160deg, rgb(255 255 255 / .24), rgb(255 255 255 / .08) 50%, rgb(255 255 255 / .15)),
+    rgb(30 32 35 / .3);
+  color: var(--giz);
+  border: 1px solid rgb(255 255 255 / .3);
+  -webkit-backdrop-filter: blur(16px) saturate(1.5);
+  backdrop-filter: blur(16px) saturate(1.5);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .3), 0 10px 28px rgb(0 0 0 / .35);
+  text-shadow: 0 1px 2px rgb(0 0 0 / .4);
+  transition: background-color .15s, border-color .15s, box-shadow .15s;
+}
+.botao:not(.botao--chip):not(.botao--contorno)::before, .peca-acao::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: conic-gradient(from 210deg,
+    rgb(255 255 255 / .75), rgb(150 200 255 / .5) 16%, rgb(255 255 255 / .12) 30%,
+    rgb(255 186 150 / .45) 46%, rgb(255 255 255 / .7) 60%, rgb(196 168 255 / .45) 78%, rgb(255 255 255 / .75));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.botao:not(.botao--chip):not(.botao--contorno):hover, .peca-acao:hover {
+  background:
+    linear-gradient(160deg, rgb(255 255 255 / .34), rgb(255 255 255 / .14) 50%, rgb(255 255 255 / .22)),
+    rgb(30 32 35 / .25);
+  color: #fff;
+  border-color: rgb(255 255 255 / .5);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .4), 0 10px 32px rgb(0 0 0 / .4), 0 0 18px rgb(220 232 255 / .18);
+}
 .botao--pequeno { padding: .6rem 1rem; font-size: .95rem; }
 .botao--contorno { background: transparent; color: var(--giz); user-select: none; -webkit-user-select: none; touch-action: none; }
 .botao--contorno:hover, .botao--contorno.ativo { background: var(--giz); color: var(--asfalto); }
@@ -201,19 +241,15 @@ a { color: inherit; }
   top: 0;
   z-index: 30;
   padding: .55rem 1rem;
-  border: 0;
   border-radius: 999px;
-  background: rgb(231 230 225 / .94);
-  color: var(--asfalto);
   font: 600 .9rem/1 var(--texto);
-  box-shadow: 0 6px 18px rgb(0 0 0 / .45);
   cursor: pointer;
   opacity: 0;
   pointer-events: none;
-  transition: opacity .15s ease;
 }
+/* o fundo é o vidro fosco dos botões (ver .botao); aqui só a entrada e saída */
+.peca-acao { transition: opacity .15s ease, background-color .15s, border-color .15s; }
 .peca-acao.visivel { opacity: 1; pointer-events: auto; }
-.peca-acao:hover { background: #fff; }
 .peca-acao:focus-visible { outline: 2px solid var(--giz); outline-offset: 3px; }
 /* girar arrastando: a mão aberta em cima do carro, fechada ao arrastar.
    No toque, arrastar para os lados gira; para cima e para baixo rola a página. */
