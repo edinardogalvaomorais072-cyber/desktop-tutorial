@@ -203,6 +203,9 @@ if (monte) {
     ? `${escolha("pintura").dataset.nome}, rodas ${escolha("rodas").dataset.plural}, pinças ${escolha("pincas").dataset.plural} e pacote Weissach.`
     : `${escolha("pintura").dataset.nome}, rodas ${escolha("rodas").dataset.plural} e pinças ${escolha("pincas").dataset.plural}.`;
 
+  // o navegador pode devolver as escolhas da visita anterior ao recarregar
+  resumo.textContent = frase();
+
   monte.addEventListener("submit", (e) => e.preventDefault());
   monte.addEventListener("change", (e) => {
     const campo = e.target;

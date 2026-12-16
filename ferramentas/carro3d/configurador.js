@@ -47,7 +47,12 @@ export function prepararCores(raiz, caixa) {
     const nome = o.material.name;
     if (nome === "Pintura") pintura = o.material;
     else if (nome === "Roda") roda = o.material;
-    else if (nome === "Vermelho" && /caliper/i.test(o.name)) {
+    else if (nome === "Pinca") {
+      // modelo Weissach: a pinça já vem com material próprio, mas branca com a
+      // textura de sombra e o letreiro; o vermelho de saída é o das outras pinças
+      pinca = o.material;
+      if (pinca.map && pinca.color.getHex() === 0xffffff) pinca.color.setHex(0xc8261d);
+    } else if (nome === "Vermelho" && /caliper/i.test(o.name)) {
       // as pinças ganham um material próprio, para os detalhes vermelhos
       // do resto do carro (cintos, costuras, asa) continuarem vermelhos
       if (!pinca) { pinca = o.material.clone(); pinca.name = "Pinca"; }

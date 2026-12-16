@@ -1,0 +1,238 @@
+# Prepara o "Porsche 911 GT3 RS Weissach" (VTDAT23, CC BY 4.0) para o site:
+# pivôs e animações de portas e capô, nomes que o código do site procura,
+# carbono do pacote Weissach separado, placa removida.
+import bpy, bmesh, math, sys
+from mathutils import Vector, Matrix
+from mathutils.bvhtree import BVHTree
+
+args = sys.argv[sys.argv.index('--') + 1:]
+SRC, OUT = args[0], args[1]
+DEBUG = '--debug' in args
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.import_scene.gltf(filepath=SRC)
+sc = bpy.context.scene
+O = bpy.data.objects
+bpy.context.view_layer.update()
+
+def kill(o):
+    for c in list(o.children_recursive): bpy.data.objects.remove(c)
+    bpy.data.objects.remove(o)
+
+# placa (com o nome do autor) e a luz dela
+kill(O['Object_1113_153'])
+kill(O['EXT_PLATE_LIGHT_23'])
+
+# nomes legíveis para as malhas (Object_N -> nome do nó pai)
+for o in list(O):
+    if o.type == 'MESH' and o.name.startswith('Object_') and o.parent:
+        o.name = o.parent.name + '_m'
+
+# o mesmo material de lâmpada era usado em vários lugares
+REN = {'CarPaint_flake': 'Pintura', 'RIM_chrome': 'Roda', 'ext_Wheel_brake_caliper': 'Pinca', 'EXT_disc': 'Disco',
+       'Headlight_led': 'LED_Branco', 'Tailght_EMISSIVE': 'Lanterna', 'EXT_WINDOW': 'Vidro', 'INT_WINDOW': 'Vidro_Interno',
+       'EXT_GLASS': 'Vidro_Lente', 'EXT_GLASS_RED': 'Lente_Vermelha', 'INT_GLASS': 'Vidro_Painel'}
+for m in bpy.data.materials:
+    if m.name in REN: m.name = REN[m.name]
+# pintura sem o mapa de flocos (4096 px de ruído que na tela vira chuvisco)
+pint = bpy.data.materials['Pintura']
+for l in list(pint.node_tree.links):
+    if l.to_socket.name == 'Normal' and l.to_node.type == 'BSDF_PRINCIPLED':
+        pint.node_tree.links.remove(l)
+for n in list(pint.node_tree.nodes):
+    if n.type in ('TEX_IMAGE', 'NORMAL_MAP', 'MAPPING', 'TEX_COORD', 'UVMAP'): pint.node_tree.nodes.remove(n)
+# faróis: nomes que o site usa para o brilho e o halo
+for nome in ['EXT_HL_LB_11_m', 'EXT_HL_DRL_2_19_m', 'EXT_HL_DRL_25_m']:
+    O[nome].name = nome.replace('EXT_', 'hdl_emissive_')
+
+# ---------------------------------------------------------------- ilhas
+def ilhas(o):
+    """lista de (faces, pontos no mundo) por pedaço solto da malha"""
+    me = o.data; mw = o.matrix_world
+    bm = bmesh.new(); bm.from_mesh(me); bm.verts.ensure_lookup_table(); bm.faces.ensure_lookup_table()
+    comp = [-1] * len(bm.verts); k = 0
+    for v0 in bm.verts:
+        if comp[v0.index] >= 0: continue
+        pilha = [v0]; comp[v0.index] = k
+        while pilha:
+            v = pilha.pop()
+            for e in v.link_edges:
+                w = e.other_vert(v)
+                if comp[w.index] < 0: comp[w.index] = k; pilha.append(w)
+        k += 1
+    res = [{'faces': [], 'pts': []} for _ in range(k)]
+    for v in bm.verts: res[comp[v.index]]['pts'].append(mw @ v.co)
+    for f in bm.faces: res[comp[f.verts[0].index]]['faces'].append(f.index)
+    centros = {f.index: mw @ f.calc_center_median() for f in bm.faces}
+    bm.free()
+    return [r for r in res if r['faces']], centros
+
+def separar(o, faces, nome):
+    faces = set(faces)
+    novo = o.copy(); novo.data = o.data.copy(); novo.name = nome
+    for c in o.users_collection: c.objects.link(novo)
+    for obj, manter in ((novo, True), (o, False)):
+        bm = bmesh.new(); bm.from_mesh(obj.data); bm.faces.ensure_lookup_table()
+        fora = [f for f in bm.faces if (f.index in faces) != manter]
+        bmesh.ops.delete(bm, geom=fora, context='FACES')
+        bm.to_mesh(obj.data); bm.free()
+    return novo
+
+malhas = lambda: [o for o in O if o.type == 'MESH']
+
+# --------------------------------------------- carbono do pacote Weissach
+# teto, capô e capas dos retrovisores: material próprio, para o "Monte o seu"
+# poder trocar por pintura
+cw = bpy.data.materials['Carbonblack_coat'].copy(); cw.name = 'Carbono_Weissach'
+def eh_teto(mn, mx): return abs((mn.x + mx.x) / 2) < 0.6 and mn.y > -0.35 and mx.y < 0.95 and mn.z > 1.1
+def eh_capa(mn, mx): return min(abs(mn.x), abs(mx.x)) > 0.8 and mn.y > -0.5 and mx.y < -0.2 and mn.z > 0.8
+def eh_capo(mn, mx): return mx.y < -0.7 and mn.z > 0.5 and mn.x < -0.5 and mx.x > 0.5 and (mx.y - mn.y) > 1.0
+car = O['EXT_CARBON_0_9_m']
+isl, _ = ilhas(car)
+pegar = {'Teto': [], 'Capo': [], 'Capa_E': [], 'Capa_D': []}
+for r in isl:
+    mn = Vector(map(min, *r['pts'])); mx = Vector(map(max, *r['pts']))
+    if eh_teto(mn, mx): pegar['Teto'] += r['faces']
+    elif eh_capa(mn, mx): pegar['Capa_E' if mn.x > 0 else 'Capa_D'] += r['faces']
+    elif eh_capo(mn, mx): pegar['Capo'] += r['faces']
+print('carbono', {k: len(v) for k, v in pegar.items()})
+# separa um de cada vez (os índices mudam a cada corte)
+for k in ['Teto', 'Capo', 'Capa_E', 'Capa_D']:
+    isl, _ = ilhas(car)
+    fs = []
+    for r in isl:
+        mn = Vector(map(min, *r['pts'])); mx = Vector(map(max, *r['pts']))
+        ok = {'Teto': eh_teto(mn, mx), 'Capo': eh_capo(mn, mx), 'Capa_E': eh_capa(mn, mx) and mn.x > 0, 'Capa_D': eh_capa(mn, mx) and mx.x < 0}[k]
+        if ok: fs += r['faces']
+    if fs:
+        n = separar(car, fs, 'Carbono_' + k)
+        n.data.materials.clear(); n.data.materials.append(cw)
+
+# ----------------------------------------------------------------- raiz e pivôs
+raiz = bpy.data.objects.new('GT3RS', None); sc.collection.objects.link(raiz)
+sk = O['Sketchfab_model']; sk.parent = raiz
+marca = bpy.data.objects.new('Modelo_Weissach', None); sc.collection.objects.link(marca); marca.parent = raiz
+bpy.context.view_layer.update()
+def pivo(nome, loc):
+    e = bpy.data.objects.new(nome, None); sc.collection.objects.link(e); e.parent = raiz; e.location = loc
+    bpy.context.view_layer.update(); return e
+def prender(o, p):
+    mw = o.matrix_world.copy(); o.parent = p; o.matrix_parent_inverse = p.matrix_world.inverted(); o.matrix_world = mw
+P = {'E': pivo('Pivo_Porta_Esquerda', (0.85, -0.725, 0.5)), 'D': pivo('Pivo_Porta_Direita', (-0.85, -0.725, 0.5)),
+     'Capo': pivo('Pivo_Capo', (0.0, -0.865, 0.845))}
+
+# ----------------------------------------------------------------- portas
+def na_porta(c): return abs(c.x) > 0.6 and -0.76 < c.y < 0.6 and 0.15 < c.z < 1.2
+NAO = ('WHEEL', 'Tyre', 'RIM', 'DISC', 'disc', 'CALIPER', 'Plane.')
+cont = {'E': 0, 'D': 0}
+for o in malhas():
+    if any(s in o.name for s in NAO) or o.name.startswith('Carbono_Capo') or o.name.startswith('Carbono_Teto'): continue
+    isl, centros = ilhas(o)
+    lado_faces = {'E': [], 'D': []}
+    decalque = o.name.startswith('EXT_DECAL_SIDE')
+    for r in isl:
+        pts = r['pts']; n = sum(1 for p in pts if na_porta(p)); f = n / len(pts)
+        c = sum(pts, Vector()) / len(pts)
+        if decalque and f > 0.2:
+            # o grafismo GT3 RS passa da porta para o paralama: corta face a face
+            for i in r['faces']:
+                cc = centros[i]
+                if na_porta(cc) and cc.y < 0.56: lado_faces['E' if cc.x > 0 else 'D'].append(i)
+            continue
+        if f < 0.9: continue
+        if abs(c.x) < 0.645 and c.y < -0.35 and c.z > 0.65: continue  # pontas do painel
+        lado_faces['E' if c.x > 0 else 'D'] += r['faces']
+    total = len(o.data.polygons)
+    for lado in ('E', 'D'):
+        fs = lado_faces[lado]
+        if not fs: continue
+        if len(fs) == total and not lado_faces['D' if lado == 'E' else 'E']:
+            prender(o, P[lado]); cont[lado] += 1; break
+        n = separar(o, fs, o.name + '_porta' + lado)
+        prender(n, P[lado]); cont[lado] += 1
+        # o resto continua em o; os índices mudaram, refaz o outro lado
+        if lado == 'E' and lado_faces['D']:
+            isl2, cent2 = ilhas(o)
+            fsD = []
+            for r in isl2:
+                pts = r['pts']; c = sum(pts, Vector()) / len(pts)
+                if decalque:
+                    fsD += [i for i in r['faces'] if na_porta(cent2[i]) and cent2[i].y < 0.56 and cent2[i].x < 0]
+                    continue
+                f = sum(1 for p in pts if na_porta(p)) / len(pts)
+                if f >= 0.9 and c.x < 0 and not (abs(c.x) < 0.645 and c.y < -0.35 and c.z > 0.65): fsD += r['faces']
+            if fsD:
+                if len(fsD) == len(o.data.polygons): prender(o, P['D'])
+                else: prender(separar(o, fsD, o.name + '_portaD'), P['D'])
+                cont['D'] += 1
+            break
+print('portas', cont)
+
+# ----------------------------------------------------------------- capô
+pele = [O['ext_Body_hood_1_m']] + ([O['Carbono_Capo']] if 'Carbono_Capo' in O else [])
+def bvh_de(objs):
+    vs = []; fs = []
+    for o in objs:
+        me = o.data; mw = o.matrix_world; b = len(vs)
+        vs += [mw @ v.co for v in me.vertices]
+        fs += [[b + i for i in p.vertices] for p in me.polygons]
+    return BVHTree.FromPolygons(vs, fs)
+arvore = bvh_de(pele)
+for o in pele: prender(o, P['Capo'])
+def no_capo(p): return abs(p.x) < 0.62 and -2.0 < p.y < -0.84 and p.z > 0.5
+ncap = 0
+for o in malhas():
+    if o in pele or o.parent and o.parent.name.startswith('Pivo'): continue
+    if any(s in o.name for s in NAO): continue
+    isl, _ = ilhas(o)
+    fs = []
+    for r in isl:
+        if not all(no_capo(p) for p in r['pts']): continue
+        if max(arvore.find_nearest(p)[3] for p in r['pts']) < 0.05: fs += r['faces']
+    if not fs: continue
+    if len(fs) == len(o.data.polygons): prender(o, P['Capo'])
+    else: prender(separar(o, fs, o.name + '_capo'), P['Capo'])
+    ncap += 1
+print('capo pecas', ncap)
+
+# ----------------------------------------------------------------- asa (DRS)
+O['Wing_Adjust_48'].name = 'DRS_1'
+
+# ----------------------------------------------------------------- animações
+sc.render.fps = 30
+prefs = bpy.context.preferences.edit
+def anim(ob, idx, keys, nome, interp='BEZIER'):
+    prefs.keyframe_new_interpolation_type = interp
+    ob.animation_data_create()
+    for fr, val in keys:
+        ob.rotation_euler[idx] = val; ob.keyframe_insert('rotation_euler', index=idx, frame=fr)
+    ob.animation_data.action.name = nome; ob.rotation_euler[idx] = keys[0][1]
+anim(P['E'], 2, [(1, 0), (36, math.radians(-66))], 'Porta_Esquerda_Abrir')
+anim(P['D'], 2, [(1, 0), (36, math.radians(66))], 'Porta_Direita_Abrir')
+anim(P['Capo'], 0, [(1, 0), (40, math.radians(-55))], 'Capo_Abrir')
+anim(raiz, 2, [(1, 0), (241, 2 * math.pi)], 'Giro_360', interp='LINEAR')
+sc.frame_start = 1; sc.frame_end = 240; sc.frame_set(1)
+raiz['credito'] = 'Porsche 911 GT3 RS Weissach por VTDAT23, CC BY 4.0, https://sketchfab.com/3d-models/porsche-911-gt3-rs-weissach-549c25c48c474274be5373f1f2fe20a8 . Modificado: pivos e animacoes de portas e capo, materiais renomeados, placa removida.'
+
+if DEBUG:
+    # cores de conferência: portas vermelhas, capô verde, carbono Weissach azul
+    def tinta(nome, cor):
+        m = bpy.data.materials.new(nome); m.use_nodes = True
+        b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = cor
+        b.inputs['Emission Color'].default_value = cor; b.inputs['Emission Strength'].default_value = 0.6
+        return m
+    cores = {'Pivo_Porta_Esquerda': tinta('dbgE', (1, 0.05, 0.05, 1)), 'Pivo_Porta_Direita': tinta('dbgD', (1, 0.5, 0, 1)), 'Pivo_Capo': tinta('dbgC', (0.1, 1, 0.1, 1))}
+    for o in malhas():
+        p = o.parent
+        while p and p.name not in cores: p = p.parent
+        if p: o.data.materials.clear(); o.data.materials.append(cores[p.name])
+        elif o.name.startswith('Carbono_'): o.data.materials.clear(); o.data.materials.append(tinta('dbgW', (0.1, 0.3, 1, 1)))
+    bpy.ops.wm.save_as_mainfile(filepath=OUT)
+    sys.exit(0)
+
+for o in O: o.select_set(False)
+for o in [raiz] + list(raiz.children_recursive): o.select_set(True)
+bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', use_selection=True, export_apply=True,
+    export_texcoords=True, export_normals=True, export_animations=True, export_animation_mode='ACTIONS',
+    export_extras=True, export_yup=True, export_image_format='AUTO')
+print('PRONTO')

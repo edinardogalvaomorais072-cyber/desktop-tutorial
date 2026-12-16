@@ -19,6 +19,8 @@ npm install
 npm run build
 ```
 
-O modelo fica em `site/modelo/gt3rs.glb` (comprimido com meshopt). As animações dentro dele são `Porta_Esquerda_Abrir`, `Porta_Direita_Abrir`, `Capo_Abrir` e `Giro_360`, e cada botão da página aponta para uma delas pelo atributo `data-animacao`.
+O modelo fica em `site/modelo/gt3rs-completo.glb` (computador e tablet) e `site/modelo/gt3rs.glb` (celular), comprimidos com meshopt e com texturas WebP. As animações dentro dele são `Porta_Esquerda_Abrir`, `Porta_Direita_Abrir`, `Capo_Abrir` e `Giro_360`, e cada botão da página aponta para uma delas pelo atributo `data-animacao`. Como o modelo é preparado está em `ferramentas/modelo-weissach/LEIAME.md`.
 
-Crédito do modelo: "Porsche 911 GT3 RS (992)" por DR1KING100K, CC BY 4.0, https://sketchfab.com/3d-models/porsche-911-gt3-rs-992-70bf9c89c71442149009193233de43d5. O crédito também está no rodapé do site.
+Crédito do modelo: "Porsche 911 GT3 RS Weissach" por VTDAT23, CC BY 4.0, https://sketchfab.com/3d-models/porsche-911-gt3-rs-weissach-549c25c48c474274be5373f1f2fe20a8. O crédito também está no rodapé do site.
+
+O código ainda aceita o modelo antigo ("Porsche 911 GT3 RS (992)" de DR1KING100K): as partes feitas para ele (telas desenhadas do painel, furos dos discos, brasão por cima do volante e do capô, carbono desenhado do pacote Weissach) só entram quando as peças dele existem.

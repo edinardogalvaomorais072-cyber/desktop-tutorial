@@ -431,11 +431,13 @@ function iniciar() {
     contato.scale.set((caixa.max.x - caixa.min.x) * 1.25, (caixa.max.z - caixa.min.z) * 1.12, 1);
     raiz.add(contato); // gira junto com o carro
     acenderLuzes(caixa);
-    cobrirEscudo();
+    // o modelo Weissach (16/12) já traz o brasão no nariz e no volante
+    const weissach = !!raiz.getObjectByName("Modelo_Weissach");
+    if (!weissach) cobrirEscudo();
     cockpit = detalharCockpit(raiz, { celular });
     furarDiscos(raiz, { celular, renderer });
     asa = prepararAsa(raiz);
-    porBrasao(raiz, { renderer }); // brasão na ponta do capô (preso ao pivô do capô)
+    if (!weissach) porBrasao(raiz, { renderer }); // brasão na ponta do capô (preso ao pivô do capô)
     cores = prepararCores(raiz, caixa);
     carbono = prepararCarbono(raiz, { renderer });
     // o carro já abre com a combinação marcada no "Monte o seu" (verde, rodas pretas, pinças vermelhas)
@@ -444,7 +446,7 @@ function iniciar() {
       const marcado = monte?.querySelector(`input[name="${parte}"]:checked`);
       if (marcado) cores.escolher(parte, marcado.value, true);
     }
-    if (monte?.querySelector('input[name="weissach"]')?.checked) carbono.ligar(true);
+    carbono.ligar(!!monte?.querySelector('input[name="weissach"]')?.checked);
     vento = criarVento();
     raiz.add(vento.grupo); // gira junto com o carro
     raiz.add(cabine);
@@ -473,8 +475,8 @@ function iniciar() {
       loader.parse(bin.buffer, "", pronto, falhar);
     } catch (e) { falhar(); }
   } else {
-    // malha original completa (1,6 milhão de triângulos) no computador e no tablet;
-    // no celular, a versão leve, para não pesar na memória e na bateria
+    // modelo Weissach completo (820 mil triângulos) no computador e no tablet;
+    // no celular, a versão leve (490 mil e texturas menores), para não pesar na memória e na bateria
     const leve = window.matchMedia("(max-width: 859px) and (pointer: coarse)").matches;
     loader.load(leve ? lugar.dataset.modelo : lugar.dataset.modeloCompleto || lugar.dataset.modelo, pronto, undefined, falhar);
   }
