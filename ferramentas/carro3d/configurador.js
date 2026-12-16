@@ -57,6 +57,12 @@ export function prepararCores(raiz, caixa) {
       // do resto do carro (cintos, costuras, asa) continuarem vermelhos
       if (!pinca) { pinca = o.material.clone(); pinca.name = "Pinca"; }
       o.material = pinca;
+    } else if (nome === "ext_Decal_Paint") {
+      // modelo Weissach: a faixa lateral "GT3 RS" vem branca; o Edinardo pediu
+      // preta. A textura é branca com as letras vazadas, então a cor do
+      // material vira a cor da faixa e as letras continuam mostrando a pintura.
+      o.material.color.setHex(0x101012);
+      o.material.roughness = 0.45;
     }
   });
 
