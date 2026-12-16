@@ -179,7 +179,9 @@ def bvh_de(objs):
     return BVHTree.FromPolygons(vs, fs)
 arvore = bvh_de(pele)
 for o in pele: prender(o, P['Capo'])
-def no_capo(p): return abs(p.x) < 0.62 and -2.0 < p.y < -0.84 and p.z > 0.5
+# vai junto com o capô: o que encosta na pele dele (brasão do nariz, grades)
+# e, na frente do para-brisa, os dutos das saídas de ar, que descem até 20 cm
+def no_capo(p): return abs(p.x) < 0.65 and -2.25 < p.y < -0.84 and p.z > 0.4
 ncap = 0
 for o in malhas():
     if o in pele or o.parent and o.parent.name.startswith('Pivo'): continue
@@ -188,7 +190,11 @@ for o in malhas():
     fs = []
     for r in isl:
         if not all(no_capo(p) for p in r['pts']): continue
-        if max(arvore.find_nearest(p)[3] for p in r['pts']) < 0.05: fs += r['faces']
+        ds = [arvore.find_nearest(p)[3] for p in r['pts']]
+        mx = Vector(map(max, *r['pts'])) if len(r['pts']) > 1 else r['pts'][0]
+        mn = Vector(map(min, *r['pts'])) if len(r['pts']) > 1 else r['pts'][0]
+        duto = min(ds) < 0.03 and max(ds) < 0.22 and mx.y < -1.1 and abs((mn.x + mx.x) / 2) < 0.45
+        if max(ds) < 0.05 or duto: fs += r['faces']
     if not fs: continue
     if len(fs) == len(o.data.polygons): prender(o, P['Capo'])
     else: prender(separar(o, fs, o.name + '_capo'), P['Capo'])
