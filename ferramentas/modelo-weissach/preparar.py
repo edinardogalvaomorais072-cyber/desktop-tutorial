@@ -123,6 +123,46 @@ P = {'E': pivo('Pivo_Porta_Esquerda', (0.85, -0.725, 0.5)), 'D': pivo('Pivo_Port
 
 # ----------------------------------------------------------------- portas
 def na_porta(c): return abs(c.x) > 0.6 and -0.76 < c.y < 0.6 and 0.15 < c.z < 1.2
+
+# O grafismo GT3 RS passa da porta para o paralama traseiro, e a borda de trás
+# da porta é curva (mais para a frente embaixo). Um corte reto (y < 0,56)
+# deixava um pedaço do paralama preso na porta, que sobrava no ar com a porta
+# aberta (Edinardo, 17/12). Agora o decalque é cortado ao longo da borda da
+# porta e cada pedaço fica com a lataria mais perto: porta ou carro.
+pele_porta = O['ext_Body_doors_29_m']
+def bvh_de(objs):
+    vs, fs = [], []
+    for o in objs:
+        mw = o.matrix_world; base = len(vs)
+        vs += [mw @ v.co for v in o.data.vertices]
+        fs += [[base + i for i in p.vertices] for p in o.data.polygons]
+    return BVHTree.FromPolygons(vs, fs)
+PELE_PORTA = bvh_de([pele_porta])
+PELE_CORPO = bvh_de([o for o in malhas() if o is not pele_porta and any(m and m.name == 'Pintura' for m in o.data.materials)])
+def sobre_a_porta(c): return PELE_PORTA.find_nearest(c)[3] <= PELE_CORPO.find_nearest(c)[3] + 0.0005
+def borda_de_tras():
+    # pontos (y, z) da borda de trás da porta na altura do grafismo
+    bm = bmesh.new(); bm.from_mesh(pele_porta.data); mw = pele_porta.matrix_world; pts = set()
+    for e in bm.edges:
+        if len(e.link_faces) != 1: continue
+        for v in e.verts:
+            p = mw @ v.co
+            if p.x > 0.78 and 0.15 < p.z < 0.5 and p.y > 0.1: pts.add((round(p.y, 4), round(p.z, 4)))
+    bm.free()
+    return sorted(pts, key=lambda p: p[1])
+def cortar_na_borda(o, linha):
+    # cada trecho da borda vira um plano que contém o eixo x (vale para os dois lados)
+    mw = o.matrix_world; inv = mw.inverted(); m3t = mw.to_3x3().transposed()
+    bm = bmesh.new(); bm.from_mesh(o.data)
+    for (y0, z0), (y1, z1) in zip(linha, linha[1:]):
+        n = Vector((0, y1 - y0, z1 - z0)).normalized().cross(Vector((1, 0, 0)))
+        co = Vector((0, (y0 + y1) / 2, (z0 + z1) / 2))
+        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:],
+                               plane_co=inv @ co, plane_no=(m3t @ n).normalized())
+    bm.to_mesh(o.data); bm.free()
+BORDA = borda_de_tras()
+for o in malhas():
+    if o.name.startswith('EXT_DECAL_SIDE'): cortar_na_borda(o, BORDA)
 NAO = ('WHEEL', 'Tyre', 'RIM', 'DISC', 'disc', 'CALIPER', 'Plane.')
 cont = {'E': 0, 'D': 0}
 for o in malhas():
@@ -137,7 +177,7 @@ for o in malhas():
             # o grafismo GT3 RS passa da porta para o paralama: corta face a face
             for i in r['faces']:
                 cc = centros[i]
-                if na_porta(cc) and cc.y < 0.56: lado_faces['E' if cc.x > 0 else 'D'].append(i)
+                if na_porta(cc) and sobre_a_porta(cc): lado_faces['E' if cc.x > 0 else 'D'].append(i)
             continue
         if f < 0.9: continue
         if abs(c.x) < 0.645 and c.y < -0.35 and c.z > 0.65: continue  # pontas do painel
@@ -157,7 +197,7 @@ for o in malhas():
             for r in isl2:
                 pts = r['pts']; c = sum(pts, Vector()) / len(pts)
                 if decalque:
-                    fsD += [i for i in r['faces'] if na_porta(cent2[i]) and cent2[i].y < 0.56 and cent2[i].x < 0]
+                    fsD += [i for i in r['faces'] if na_porta(cent2[i]) and sobre_a_porta(cent2[i]) and cent2[i].x < 0]
                     continue
                 f = sum(1 for p in pts if na_porta(p)) / len(pts)
                 if f >= 0.9 and c.x < 0 and not (abs(c.x) < 0.645 and c.y < -0.35 and c.z > 0.65): fsD += r['faces']
