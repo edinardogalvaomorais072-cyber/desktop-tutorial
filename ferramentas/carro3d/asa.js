@@ -1,5 +1,6 @@
 // Asa traseira com DRS (pedido do Edinardo: na seção "Pensado volta a volta"
-// a câmera chega perto da asa e a asa se mexe).
+// a câmera chega perto da asa e a asa se mexe; em 17/12 ele pediu que um
+// botão "Abrir asa" seja o responsável por mexer a asa).
 //
 // O modelo já traz a asa montada como no jogo de onde veio: o elemento de
 // cima (a "aba", nó DRS_1) gira em volta do próprio pivô, e um braço
@@ -7,25 +8,14 @@
 // achata (abre o DRS: a borda de trás desce, a da frente sobe), o braço
 // acompanha e a ponta dele continua presa na aba.
 //
-// Ciclo enquanto a câmera está na seção: fechada, abre, segura aberta,
-// fecha, segura fechada, e repete. Ao sair, volta fechada e para.
+// A asa não se mexe sozinha: quem pede abrir ou fechar é o botão da seção.
+// Daqui só sai o movimento, suave, levando DURACAO segundos.
 import { Quaternion, Vector3 } from "three";
 
 const ABERTA = -0.5;           // giro da aba aberta (rad, cerca de 29°: a aba fica quase reta)
-const CICLO = [                // [tempo em s, quanto aberta]
-  [0, 0], [1.2, 0], [2.0, 1], [3.6, 1], [4.4, 0], [5.0, 0],
-];
-const DURACAO = CICLO[CICLO.length - 1][0];
+const DURACAO = 0.9;           // segundos para abrir ou fechar
 
 const suave = (t) => t * t * (3 - 2 * t);
-function abertoNoCiclo(t) {
-  for (let i = 1; i < CICLO.length; i++) {
-    const [t1, v1] = CICLO[i];
-    const [t0, v0] = CICLO[i - 1];
-    if (t <= t1) return v0 + (v1 - v0) * suave((t - t0) / (t1 - t0 || 1));
-  }
-  return 0;
-}
 
 // eixo lateral do carro (x do carro) escrito no espaço do pai de cada nó
 function eixoNoPai(no, raiz) {
@@ -61,8 +51,8 @@ export function prepararAsa(raiz) {
 
   const q = new Quaternion();
   const tmp = new Vector3();
-  let fase = 0;          // tempo dentro do ciclo
-  let abertura = 0;      // 0 fechada, 1 aberta
+  let progresso = 0;     // anda reto no tempo, de 0 (fechada) a 1 (aberta)
+  let abertura = 0;      // progresso suavizado: 0 fechada, 1 aberta
   let mostrada = -1;
 
   function pousar(a) {
@@ -84,27 +74,21 @@ export function prepararAsa(raiz) {
   }
 
   return {
-    // ativa: a câmera está na seção da asa. Devolve true enquanto mexe.
-    animar(dt, ativa, calmo) {
-      let meta;
-      if (ativa && !calmo) {
-        fase = (fase + dt) % DURACAO;
-        meta = abertoNoCiclo(fase);
-        abertura = meta;
-      } else {
-        fase = 0;
-        meta = 0;
-        abertura += (meta - abertura) * (calmo ? 1 : 1 - Math.exp(-dt * 4));
-        if (abertura < 1e-3) abertura = 0;
-      }
+    // meta: 1 para abrir, 0 para fechar (vem do botão). Com "reduzir
+    // movimento", vai direto. Devolve true enquanto mexe.
+    animar(dt, meta, calmo) {
+      if (calmo) progresso = meta;
+      else if (progresso < meta) progresso = Math.min(meta, progresso + dt / DURACAO);
+      else if (progresso > meta) progresso = Math.max(meta, progresso - dt / DURACAO);
+      abertura = suave(progresso);
       if (Math.abs(abertura - mostrada) > 1e-4) {
         pousar(abertura);
         mostrada = abertura;
       }
-      return ativa && !calmo ? true : abertura > 0;
+      return progresso !== meta;
     },
     get aberta() { return abertura; },
     // para os testes: deixa a asa num ponto fixo (0 a 1)
-    pousar(a) { abertura = mostrada = a; pousar(a); },
+    pousar(a) { progresso = abertura = mostrada = a; pousar(a); },
   };
 }
