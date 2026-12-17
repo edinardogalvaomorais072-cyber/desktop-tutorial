@@ -417,6 +417,9 @@ html.arrastando-carro, html.arrastando-carro body { cursor: grabbing; user-selec
 .detalhes div { border-top: 2px solid var(--giz); padding-top: 1.1rem; }
 .detalhes dt { font-family: var(--titulo); font-weight: 600; font-size: var(--t-1); }
 .detalhes dd { margin: .5rem 0 0; color: var(--cinza); }
+/* botão que abre e fecha a asa traseira no 3D (só aparece com o carro carregado) */
+.asa-botao { display: block; width: fit-content; min-height: 44px; margin-top: 1rem; }
+.asa-botao[hidden] { display: none; }
 
 /* Ao volante (cockpit) --------------------------------------------------- */
 .cockpit {

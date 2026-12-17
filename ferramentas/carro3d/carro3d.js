@@ -25,6 +25,7 @@ import { prepararCarbono } from "./carbono.js";
 const lugar = document.getElementById("carro-3d");      // espaço do carro no topo (tem a foto de espera)
 const aviso = document.getElementById("carro-estado");
 const controles = document.querySelectorAll("[data-animacao]");
+const botaoAsa = document.querySelector("[data-asa]");
 const calmo = window.matchMedia("(prefers-reduced-motion: reduce)");
 const ERRO = "Não foi possível abrir o modelo 3D neste navegador. A foto do carro continua aqui.";
 
@@ -109,7 +110,7 @@ const CENAS = {
   motor:     { dir: [0.62, 0.16, -0.77], dist: 8.6, alvo: [0, 0.6, -0.4],  lado: 1,  portas: 0, capo: 0 },
   // Pensado volta a volta: perto da asa traseira, por trás e um pouco de cima,
   // do lado +x (o mesmo da porta por onde a câmera entra no "Ao volante").
-  // Enquanto a câmera está aqui, a aba da asa abre e fecha (asa.js).
+  // Aqui o botão "Abrir asa" abre e fecha a aba da asa (asa.js).
   pista:     { dir: [0.5, 0.45, -0.74], dist: 4.6, alvo: [-0.2, 1.1, -2], lado: -1, portas: 0, capo: 0, local: 1, subir: 0.3, cel: 1.45 },
   testdrive: { dir: [0.75, 0.6, 0.55],   dist: 8.2, alvo: [0.1, 0.55, 0],  lado: 1,  portas: 1, capo: 1 },
   // Ao volante: a câmera entra pela porta do motorista (lado +x, que é o lado
@@ -521,8 +522,10 @@ function iniciar() {
   let cockpit = null;
   let pesoCockpit = 0;
   let pesoTopo = 1;
-  // Asa traseira: a aba abre e fecha enquanto a câmera está na seção "pista"
+  // Asa traseira: a aba abre e fecha pelo botão da seção "pista"; ao sair da
+  // seção, ela fecha e o botão volta a "Abrir asa"
   let asa = null;
+  let asaPedida = 0;
   let pesoPista = 0;
   // o cronômetro e a hora da tela andam de segundo em segundo enquanto a câmera está dentro
   setInterval(() => { if (cockpit && pesoCockpit > 0.05 && !document.hidden) pedirQuadro(); }, 1000);
@@ -711,7 +714,11 @@ function iniciar() {
       }
     }
     if (cockpit && cockpit.animar(dt, giroMotor, pesoCockpit > 0.05)) mexendo = true;
-    if (asa && asa.animar(dt, pesoPista > 0.6 && !abertura.ativa, calmo.matches)) mexendo = true;
+    if (asaPedida && pesoPista < 0.02) {
+      asaPedida = 0;
+      if (botaoAsa) marcarBotao(botaoAsa, false);
+    }
+    if (asa && asa.animar(dt, asaPedida, calmo.matches)) mexendo = true;
     cabine.intensity = Math.max(aberturas.Porta_Esquerda_Abrir || 0, aberturas.Porta_Direita_Abrir || 0, pedido.cabine) * 1.6;
 
     if (mixer) {
@@ -1004,6 +1011,15 @@ function iniciar() {
   acao.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") { sobreAcao = false; esconderAcao(700); } });
 
   function ligarBotoes() {
+    if (botaoAsa && asa) {
+      botaoAsa.hidden = false;
+      botaoAsa.addEventListener("click", () => {
+        asaPedida = asaPedida ? 0 : 1;
+        marcarBotao(botaoAsa, asaPedida === 1);
+        relogio.getDelta();
+        pedirQuadro();
+      });
+    }
     controles.forEach((botao) => {
       const nome = botao.dataset.animacao;
       if (!acoes[nome]) { botao.disabled = true; return; }
