@@ -342,6 +342,88 @@ def soleira(lado, z=0.20, xi=0.615, xo=0.835, y0=-1.017, y1=0.62, n=40):
     ob = bpy.data.objects.new(nome, me); sc.collection.objects.link(ob); ob.parent = raiz
 for lado in (1, -1): soleira(lado)
 
+# borda da porta: o modelo não tem a face da porta que fica escondida com ela
+# fechada (entre a lataria e o forro); com a porta aberta via-se o oco dela.
+# Edinardo mandou a foto de uma porta de verdade (17/12): borda na cor do carro,
+# borracha de vedação preta e o forro. Aqui: da borda da lataria (de baixo e de
+# trás) uma face na cor do carro entra até a altura do forro, e dali uma faixa
+# de borracha preta fecha até o ponto do forro mais perto. Vai junto com a porta.
+def borda_porta(lado, passo=0.012, media=4):
+    sx = 1 if lado == 'E' else -1
+    pele = O['ext_Body_doors_29_m_portaE' if lado == 'E' else 'ext_Body_doors_29_m']
+    piv = P[lado]
+    def da_porta(o):
+        q = o.parent
+        while q and q is not piv: q = q.parent
+        return q is piv
+    forro = bvh_de([o for o in malhas() if da_porta(o) and o.name.lower().startswith('int_')
+                    and not any(m and m.name.startswith('Vidro') for m in o.data.materials)])
+    # laço de fora da lataria da porta, em coordenadas do mundo
+    mw = pele.matrix_world; bm = bmesh.new(); bm.from_mesh(pele.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0005); bm.verts.ensure_lookup_table()
+    viz = {}
+    for e in bm.edges:
+        if len(e.link_faces) == 1:
+            a, b = e.verts; viz.setdefault(a.index, []).append(b.index); viz.setdefault(b.index, []).append(a.index)
+    lacos, vistos = [], set()
+    for s0 in viz:
+        if s0 in vistos: continue
+        laco, cur, ant = [s0], s0, None; vistos.add(s0)
+        while True:
+            nx = [n for n in viz[cur] if n != ant and n not in vistos]
+            if not nx: break
+            ant, cur = cur, nx[0]; laco.append(cur); vistos.add(cur)
+        lacos.append([mw @ bm.verts[i].co for i in laco])
+    bm.free()
+    laco = max(lacos, key=len)
+    # trecho de baixo e de trás: do canto de baixo da frente ao canto de cima de trás
+    perto = lambda alvo: min(range(len(laco)), key=lambda i: (laco[i] - alvo).length)
+    i0 = perto(Vector((sx * 0.843, -0.70, 0.204))); i1 = perto(Vector((sx * 0.725, 0.508, 0.849)))
+    n = len(laco)
+    ida = [laco[(i0 + k) % n] for k in range((i1 - i0) % n + 1)]
+    volta = [laco[(i0 - k) % n] for k in range((i0 - i1) % n + 1)]
+    trecho = ida if max(p.y for p in ida) > max(p.y for p in volta) else volta
+    # pontos a cada `passo` metros
+    pts = [trecho[0]]; resto = 0.0
+    for a, b in zip(trecho, trecho[1:]):
+        d = (b - a).length; t = passo - resto
+        while t <= d:
+            pts.append(a.lerp(b, t / d)); t += passo
+        resto = d - (t - passo)
+    pts.append(trecho[-1])
+    # ponto do forro mais perto de cada ponto da borda, suavizado
+    alvo = []
+    for p in pts:
+        h = forro.find_nearest(p)
+        alvo.append(h[0] if h[0] is not None and (h[0] - p).length < 0.35 else Vector((sx * 0.665, p.y, p.z)))
+    suave = []
+    for i in range(len(alvo)):
+        jan = alvo[max(0, i - media): i + media + 1]
+        suave.append(sum(jan, Vector()) / len(jan))
+    bm = bmesh.new()
+    fora = [bm.verts.new(p) for p in pts]
+    meio = [bm.verts.new((r.x, p.y, p.z)) for p, r in zip(pts, suave)]   # entra reto até a altura do forro
+    dentro = [bm.verts.new(r) for r in suave]
+    quina = [bm.verts.new(v.co) for v in meio]  # a borracha tem os próprios vértices: dobra marcada
+    for i in range(len(pts) - 1):
+        f = bm.faces.new([fora[i], fora[i + 1], meio[i + 1], meio[i]]); f.material_index = 0; f.smooth = True
+        if (meio[i].co - dentro[i].co).length > 1e-4 or (meio[i + 1].co - dentro[i + 1].co).length > 1e-4:
+            f = bm.faces.new([quina[i], quina[i + 1], dentro[i + 1], dentro[i]]); f.material_index = 1; f.smooth = True
+    bmesh.ops.delete(bm, geom=[v for v in quina if not v.link_faces], context='VERTS')
+    bm.normal_update()
+    nome = 'Borda_Porta_' + lado
+    me = bpy.data.meshes.new(nome); bm.to_mesh(me); bm.free()
+    m = bpy.data.materials.get('Borracha_Porta')
+    if not m:
+        m = bpy.data.materials.new('Borracha_Porta'); m.use_nodes = True; m.use_backface_culling = False
+        b = m.node_tree.nodes['Principled BSDF']
+        b.inputs['Base Color'].default_value = (0.012, 0.012, 0.013, 1); b.inputs['Roughness'].default_value = 0.72
+    me.materials.append(bpy.data.materials['Pintura']); me.materials.append(m)
+    ob = bpy.data.objects.new(nome, me); sc.collection.objects.link(ob); ob.parent = raiz
+    bpy.context.view_layer.update(); prender(ob, piv)
+    print(nome, len(pts), 'pontos; fundo', round(min(abs(r.x) for r in suave), 3), round(max(abs(r.x) for r in suave), 3))
+for lado in ('E', 'D'): borda_porta(lado)
+
 # ----------------------------------------------------------------- asa (DRS)
 O['Wing_Adjust_48'].name = 'DRS_1'
 
