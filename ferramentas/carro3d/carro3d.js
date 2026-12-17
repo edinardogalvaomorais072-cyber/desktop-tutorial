@@ -11,7 +11,8 @@ import {
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
-import { montarEstudio, manchaSuave, brilhoFino } from "./luz.js";
+import { manchaSuave, brilhoFino } from "./luz.js";
+import { montarGaragem, criarGaragem } from "./garagem.js";
 import { criarReflexo } from "./reflexo.js";
 import { prepararCores, comporFoto } from "./configurador.js";
 import { criarVento } from "./vento.js";
@@ -173,8 +174,9 @@ function iniciar() {
   palco.className = "palco-3d";
   palco.setAttribute("aria-hidden", "true");
   document.body.prepend(palco);
-  // Estúdio: parede em degradê e chão fosco, desenhados em CSS atrás do letreiro.
-  // O carro3d.js só informa onde fica o horizonte e onde bate a luz.
+  // Garagem: a parede escura e o chão ao longe são CSS, atrás do letreiro; o
+  // tapete de placas e a luminária são 3D (garagem.js). O carro3d.js informa
+  // ao CSS onde fica o horizonte e onde bate a luz.
   const estudio = document.createElement("div");
   estudio.className = "estudio";
   estudio.setAttribute("aria-hidden", "true");
@@ -190,7 +192,7 @@ function iniciar() {
   const celular = window.matchMedia("(max-width: 859px), (pointer: coarse)").matches;
 
   const cena = new Scene();
-  cena.environment = new PMREMGenerator(renderer).fromScene(montarEstudio(), 0.02).texture;
+  cena.environment = new PMREMGenerator(renderer).fromScene(montarGaragem(), 0.02).texture;
   cena.environmentIntensity = 1.5;
 
   // Luz principal: é ela que desenha a sombra no chão.
@@ -231,8 +233,12 @@ function iniciar() {
   cena.add(poca);
   // Reflexo difuso do carro no chão de epóxi (desenhado por cima da sombra)
   const reflexo = criarReflexo({ larguraMax: celular ? 512 : 1600, escala: celular ? 0.5 : 0.75 });
+  reflexo.material.uniforms.forca.value = 0.34; // placas de plástico com frisos refletem pouco
   reflexo.chao.renderOrder = -0.5;
   cena.add(reflexo.chao);
+  // Tapete de placas e luminária de hexágonos
+  const garagem = criarGaragem({ renderer, ambiente: cena.environment });
+  cena.add(garagem.grupo);
   // O que fica só no chão (sombra, poça, facho, halos) mora na camada 1:
   // a câmera principal vê tudo, a câmera do reflexo só vê o carro.
   for (const o of [chao, poca]) o.layers.set(1);
@@ -430,6 +436,8 @@ function iniciar() {
       // ele some e um disco liso cobre o relevo (o estudo não usa emblemas)
       if (/airbag_sw/i.test(o.name)) { o.visible = false; return; }
       const nome = o.material?.name || "";
+      // verniz mais forte: a luminária de hexágonos aparece desenhada na pintura
+      if (nome === "Pintura" && o.material.isMeshPhysicalMaterial) o.material.clearcoat = 0.6;
       // vidro deixa a luz entrar na cabine; o resto faz e recebe sombra
       o.castShadow = !/Vidro|Lente/.test(nome);
       o.receiveShadow = true;
@@ -444,6 +452,7 @@ function iniciar() {
     poca.position.y = caixa.min.y + 0.001;
     reflexo.chao.position.y = caixa.min.y + 0.003;
     piso = caixa.min.y;
+    garagem.grupo.position.y = caixa.min.y;
     poca.scale.set(9, 7, 1);
     contato.position.y = caixa.min.y + 0.004;
     contato.scale.set((caixa.max.x - caixa.min.x) * 1.25, (caixa.max.z - caixa.min.z) * 1.12, 1);
@@ -666,7 +675,7 @@ function iniciar() {
     recorte.position.set(-dirCam.x * 10, 4, -dirCam.z * 10);
     recorte.intensity = luzAtual.contra * mContra;
     cena.environmentIntensity = 1.5 * mLuz;
-    poca.material.opacity = 0.1 * mLuz;
+    poca.material.opacity = 0.15 * mLuz; // zona clara da vaga, embaixo da luminária
     if (facho) facho.material.opacity = 0.2 * mFacho;
     // os softboxes refletidos andam com a cena e com o giro do carro
     cena.environmentRotation.y = luzAtual.estudio - giroTotal * 0.5;
@@ -720,6 +729,8 @@ function iniciar() {
 
     camera.position.copy(dirCam).multiplyScalar(atual.dist).add(alvoCam);
     camera.lookAt(alvoCam);
+    garagem.grupo.rotation.y = giroTotal; // a vaga gira junto com o carro
+    garagem.animar(camera.position.y - piso, mLuz);
     // desloca a imagem para o carro ficar do lado oposto ao texto
     const subir = estreito ? altura * atual.subir : 0; // no celular o carro fica na metade de cima
     if (Math.abs(atual.lado) > 1e-3 || subir) {
