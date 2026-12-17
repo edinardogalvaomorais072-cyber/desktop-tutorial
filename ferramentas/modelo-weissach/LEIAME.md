@@ -12,8 +12,9 @@ https://sketchfab.com/3d-models/porsche-911-gt3-rs-weissach-549c25c48c474274be53
 - separa as portas (pele, forro, vidro, retrovisor e o pedaço do grafismo GT3 RS) e o capô pelos pedaços soltos da malha, presos aos pivôs `Pivo_Porta_Esquerda`, `Pivo_Porta_Direita` e `Pivo_Capo`;
 - corta o grafismo GT3 RS ao longo da borda de trás da porta (que é curva) e deixa cada pedaço com a lataria mais perto, porta ou paralama: assim nenhum pedaço do paralama sai junto com a porta aberta;
 - com o capô sobem só a pele dele e o brasão do nariz; os dutos ficam no carro, embaixo de uma tampa escura (`Tampa_Porta_Malas`) que cobre o vão;
-- fecha o vão das portas, que o modelo não tem: soleira e batente na cor do carro (`Soleira_*`, `Parede_Porta_*`) e uma parede de plástico preto na frente do vão do pé. O batente sai da dobradiça a 70° (a porta abre 66°) e o topo das paredes fica abaixo da lataria;
+- fecha o vão das portas, que o modelo não tem: soleira (`Soleira_*`) e batente na cor do carro (`Parede_Porta_*`) e uma parede de plástico preto na frente do vão do pé. O batente sai da dobradiça a 70° (a porta abre 66°) e o topo das paredes fica abaixo da lataria;
 - fecha a borda das portas (de baixo e de trás), que o modelo deixava oca: uma face na cor do carro entra da lataria até o forro e uma faixa de borracha preta fecha até ele (`Borda_Porta_*`, material `Borracha_Porta`); vai junto com a porta;
+- a soleira segue a de um GT3 RS de verdade: degrau na cor do carro, moldura de plástico preto, placa de carbono com "GT3 RS" em contorno (letras do próprio decalque do modelo, `Image_13`), uma fenda perto do banco e a borda de dentro com PORSCHE em tom sobre tom (letras de `Image_12`). As duas texturas (`Placa_Soleira`, `Letreiro_Soleira`) são desenhadas no próprio script;
 - cria as animações `Porta_Esquerda_Abrir`, `Porta_Direita_Abrir`, `Capo_Abrir` e `Giro_360`.
 
 A faixa lateral preta e o letreiro branco da asa são feitos no código do site (`configurador.js` e `carro3d.js`), não aqui.
