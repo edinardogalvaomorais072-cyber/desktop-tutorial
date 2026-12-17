@@ -13,7 +13,7 @@
 import {
   CanvasTexture, SRGBColorSpace, MeshBasicMaterial, MeshPhysicalMaterial, Mesh, CircleGeometry,
   PlaneGeometry, Group, Vector3, Box3, BufferAttribute, RepeatWrapping, Color,
-  BufferGeometry, DoubleSide,
+  BufferGeometry, DoubleSide, Quaternion,
 } from "three";
 
 const MIN = 1000, MAX = 9000;
@@ -332,8 +332,35 @@ function desenharCrono(p, agora) {
 
 // ---------------------------------------------------------------------------
 
+// Modelo Weissach (16/12): o painel já vem com os mostradores desenhados
+// (conta-giros amarelo de 0 a 10 mil, telas e avisos). Aqui só o ponteiro
+// do conta-giros acompanha o pedal: ele gira no próprio eixo (y do nó),
+// 242° de 0 a 10 mil, no sentido horário de quem está no banco.
+function ponteiroDoModelo(raiz) {
+  const agulha = raiz.getObjectByName("ARROW_RPM_61");
+  if (!agulha) return null;
+  const q0 = agulha.quaternion.clone();
+  const q = new Quaternion();
+  const EIXO = new Vector3(0, 1, 0);
+  const VARREDURA = (242 * Math.PI) / 180;
+  let antes = -1;
+  return {
+    animar(dt, giro, visivel) {
+      // motor ligado: marcha lenta em 1.000, até 9.000 com o pedal no fundo
+      const rpm = MIN + giro * (MAX - MIN);
+      if (Math.abs(rpm - antes) < 5) return false;
+      antes = rpm;
+      q.setFromAxisAngle(EIXO, (rpm / 10000) * VARREDURA);
+      agulha.quaternion.copy(q0).multiply(q);
+      return visivel;
+    },
+  };
+}
+
 export function detalharCockpit(raiz, { celular = false } = {}) {
   raiz.updateMatrixWorld(true);
+  const doModelo = ponteiroDoModelo(raiz);
+  if (doModelo) return doModelo;
   const malhas = [];
   raiz.traverse((o) => { if (o.isMesh) malhas.push(o); });
   const achar = (re) => malhas.filter((o) => re.test(o.name));
