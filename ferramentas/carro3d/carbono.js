@@ -75,8 +75,32 @@ function projetar(malha, raiz, deCima) {
   return new BufferAttribute(uv, 2);
 }
 
+// Modelo Weissach (16/12): o carbono do capô, do teto e das capas dos
+// retrovisores já vem no modelo, com material próprio (Carbono_Weissach).
+// Desligar o pacote pinta essas peças com a pintura do carro.
+function carbonoDoModelo(raiz) {
+  const pecas = [];
+  let pintura = null;
+  raiz.traverse((o) => {
+    if (!o.isMesh || !o.material) return;
+    if (o.material.name === "Carbono_Weissach") pecas.push({ malha: o, carbono: o.material });
+    else if (o.material.name === "Pintura") pintura = o.material;
+  });
+  if (!pecas.length || !pintura) return null;
+  let ligado = true;
+  return {
+    get ligado() { return ligado; },
+    ligar(sim) {
+      ligado = !!sim;
+      for (const p of pecas) p.malha.material = ligado ? p.carbono : pintura;
+    },
+  };
+}
+
 export function prepararCarbono(raiz, { renderer = null } = {}) {
   raiz.updateMatrixWorld(true);
+  const doModelo = carbonoDoModelo(raiz);
+  if (doModelo) return doModelo;
   const trama = desenharTrama();
   if (renderer) trama.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const carbono = new MeshPhysicalMaterial({

@@ -135,6 +135,24 @@ const CENAS = {
   monte_weissach:{ dir: [-0.6, 0.62, 0.5], dist: 8.6, alvo: [0, 0.75, 0.25],    lado: -1, portas: 0, capo: 0, subir: 0.33, cel: 1.6 },
 };
 
+// Letreiro PORSCHE da asa (modelo Weissach). Ele fica na face de trás da asa,
+// que quase não pega luz, e o branco aparecia cinza escuro; o Edinardo pediu
+// "um branco bem branco". O letreiro ganha um material próprio que brilha com a
+// própria textura, então fica branco com qualquer luz. O letreiro da traseira
+// usa o mesmo material de origem e não muda.
+function clarearLetreiroAsa(raiz) {
+  const letreiro = raiz.getObjectByName("EXT_DECAL_REAR_1_46_m");
+  if (!letreiro?.material?.map) return;
+  const m = letreiro.material.clone();
+  m.name = "Letreiro_Asa";
+  m.color.setHex(0xffffff);
+  m.emissive.setHex(0xffffff);
+  m.emissiveMap = m.map;
+  m.emissiveIntensity = 1;
+  m.roughness = 0.45;
+  letreiro.material = m;
+}
+
 function falhar() {
   if (abertura.ativa) soltarCortina(true);
   lugar.classList.add("carro-3d--falhou");
@@ -431,12 +449,15 @@ function iniciar() {
     contato.scale.set((caixa.max.x - caixa.min.x) * 1.25, (caixa.max.z - caixa.min.z) * 1.12, 1);
     raiz.add(contato); // gira junto com o carro
     acenderLuzes(caixa);
-    cobrirEscudo();
+    // o modelo Weissach (16/12) já traz o brasão no nariz e no volante
+    const weissach = !!raiz.getObjectByName("Modelo_Weissach");
+    if (!weissach) cobrirEscudo();
     cockpit = detalharCockpit(raiz, { celular });
     furarDiscos(raiz, { celular, renderer });
     asa = prepararAsa(raiz);
-    porBrasao(raiz, { renderer }); // brasão na ponta do capô (preso ao pivô do capô)
+    if (!weissach) porBrasao(raiz, { renderer }); // brasão na ponta do capô (preso ao pivô do capô)
     cores = prepararCores(raiz, caixa);
+    clarearLetreiroAsa(raiz);
     carbono = prepararCarbono(raiz, { renderer });
     // o carro já abre com a combinação marcada no "Monte o seu" (verde, rodas pretas, pinças vermelhas)
     const monte = document.getElementById("monte-form");
@@ -444,7 +465,7 @@ function iniciar() {
       const marcado = monte?.querySelector(`input[name="${parte}"]:checked`);
       if (marcado) cores.escolher(parte, marcado.value, true);
     }
-    if (monte?.querySelector('input[name="weissach"]')?.checked) carbono.ligar(true);
+    carbono.ligar(!!monte?.querySelector('input[name="weissach"]')?.checked);
     vento = criarVento();
     raiz.add(vento.grupo); // gira junto com o carro
     raiz.add(cabine);
@@ -473,8 +494,8 @@ function iniciar() {
       loader.parse(bin.buffer, "", pronto, falhar);
     } catch (e) { falhar(); }
   } else {
-    // malha original completa (1,6 milhão de triângulos) no computador e no tablet;
-    // no celular, a versão leve, para não pesar na memória e na bateria
+    // modelo Weissach completo (820 mil triângulos) no computador e no tablet;
+    // no celular, a versão leve (490 mil e texturas menores), para não pesar na memória e na bateria
     const leve = window.matchMedia("(max-width: 859px) and (pointer: coarse)").matches;
     loader.load(leve ? lugar.dataset.modelo : lugar.dataset.modeloCompleto || lugar.dataset.modelo, pronto, undefined, falhar);
   }
