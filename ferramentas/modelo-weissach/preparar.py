@@ -327,18 +327,153 @@ def parede_porta(lado, z0=0.08, z1=0.82, ang=70, comp=0.30, ate=0.40):
 for lado in (1, -1): parede_porta(lado)
 
 # soleira: o modelo também não tem o topo da soleira; com a porta aberta via-se
-# o fundo do carro num canal entre o carpete e a lateral. Uma faixa na cor do
-# carro fecha esse canal, da frente do vão do pé até o fim da porta.
-def soleira(lado, z=0.20, xi=0.615, xo=0.835, y0=-1.017, y1=0.62, n=40):
-    bm = bmesh.new()
-    xs = [lado * xi, lado * (xi + xo) / 2, lado * xo]
-    lin = [[bm.verts.new((x, y0 + (y1 - y0) * j / n, z)) for x in xs] for j in range(n + 1)]
+# o fundo do carro num canal entre o carpete e a lateral. A soleira fecha esse
+# canal, da frente do vão do pé até o fim da porta. Desde 17/12 ela segue a
+# foto da soleira de um GT3 RS que o Edinardo mandou. De fora para dentro:
+# degrau na cor do carro, moldura de plástico preto com a placa de carbono
+# "GT3 RS" (letras tiradas do próprio decalque do modelo), uma fenda perto do
+# banco e a borda de dentro, que sobe com PORSCHE em tom sobre tom e desce até
+# o carpete.
+import numpy as np
+
+def srgb(l): return 1.055 * l ** (1 / 2.4) - 0.055 if l > 0.0031308 else 12.92 * l
+def imagem(nome, rgb):
+    # rgb: altura x largura x 3, de cima para baixo, em sRGB de 0 a 1
+    H, W = rgb.shape[:2]
+    img = bpy.data.images.new(nome, W, H, alpha=False)
+    rgba = np.ones((H, W, 4), np.float32); rgba[..., :3] = np.clip(rgb, 0, 1)
+    img.pixels.foreach_set(rgba[::-1].ravel()); img.pack()
+    return img
+def alfa(nome, y0, y1, x0, x1):
+    im = bpy.data.images[nome]; W, H = im.size
+    a = np.empty(W * H * 4, np.float32); im.pixels.foreach_get(a)
+    return a.reshape(H, W, 4)[::-1][y0:y1, x0:x1, 3].copy()
+def reamostrar(m, h, w):
+    H, W = m.shape
+    ys = np.clip((np.arange(h) + 0.5) * H / h - 0.5, 0, H - 1); xs = np.clip((np.arange(w) + 0.5) * W / w - 0.5, 0, W - 1)
+    y0 = np.floor(ys).astype(int); x0 = np.floor(xs).astype(int)
+    y1 = np.minimum(y0 + 1, H - 1); x1 = np.minimum(x0 + 1, W - 1)
+    fy = (ys - y0)[:, None]; fx = (xs - x0)[None, :]
+    return (m[y0][:, x0] * (1 - fx) + m[y0][:, x1] * fx) * (1 - fy) + (m[y1][:, x0] * (1 - fx) + m[y1][:, x1] * fx) * fy
+def encolher(m, r):
+    pad = np.pad(m, r); out = m.copy(); H, W = m.shape
+    for dy in range(-r, r + 1):
+        for dx in range(-r, r + 1):
+            if dx * dx + dy * dy <= r * r: out = np.minimum(out, pad[r + dy:r + dy + H, r + dx:r + dx + W])
+    return out
+
+def crescer(m, r):
+    pad = np.pad(m, r); out = m.copy(); H, W = m.shape
+    for dy in range(-r, r + 1):
+        for dx in range(-r, r + 1):
+            if dx * dx + dy * dy <= r * r: out = np.maximum(out, pad[r + dy:r + dy + H, r + dx:r + dx + W])
+    return out
+
+PLASTICO = (0.015, 0.0155, 0.0165)
+def textura_placa(W=2048, H=264, passo=10):
+    # sarja 2x2 de carbono, cinza neutro; borda escura de bisel
+    yy, xx = np.mgrid[0:H, 0:W]
+    deitado = ((xx // passo + yy // passo) % 4) < 2
+    fx = (xx % passo + 0.5) / passo; fy = (yy % passo + 0.5) / passo
+    brilho = np.where(deitado, np.sin(np.pi * fy), np.sin(np.pi * fx))
+    v = np.where(deitado, 0.14 + 0.08 * brilho, 0.09 + 0.05 * brilho)
+    v = v + (np.random.default_rng(7).random((H, W)) - 0.5) * 0.025
+    borda = np.minimum(np.minimum(xx, W - 1 - xx), np.minimum(yy, H - 1 - yy))
+    v = np.where(borda < 4, v * 0.5, v); v = np.where((borda >= 5) & (borda < 6), v + 0.05, v)
+    rgb = np.stack([v, v, v * 1.04], -1)
+    # GT3 RS: o "GT3" do decalque é cheio e vira contorno; o "RS" já é contorno
+    m = alfa('Image_13', 210, 315, 50, 975)
+    # as letras cheias sobrevivem a uma erosão que apaga os traços finos do "RS"
+    cheio = np.minimum(m, crescer((encolher(m, 4) > 0.5).astype(np.float32), 5))
+    letras = np.clip(np.maximum(cheio - encolher(cheio, 5), m - cheio), 0, 1)
+    lin = np.where(letras.max(1) > 0.1)[0]; cols = np.where(letras.max(0) > 0.1)[0]
+    letras = letras[lin[0]:lin[-1] + 1, cols[0]:cols[-1] + 1]
+    lh = int(H * 0.5); lw = int(lh * letras.shape[1] / letras.shape[0])
+    a = reamostrar(letras, lh, lw)[..., None]
+    y0, x0 = (H - lh) // 2, (W - lw) // 2
+    rgb[y0:y0 + lh, x0:x0 + lw] = rgb[y0:y0 + lh, x0:x0 + lw] * (1 - a) + 0.85 * a
+    return imagem('Placa_Soleira', rgb)
+def textura_letreiro(W=1024, H=96):
+    fundo = np.array([srgb(c) for c in PLASTICO], np.float32)
+    rgb = np.ones((H, W, 3), np.float32) * fundo
+    m = alfa('Image_12', 412, 458, 6, 496)
+    lin = np.where(m.max(1) > 0.1)[0]; cols = np.where(m.max(0) > 0.1)[0]
+    m = m[lin[0]:lin[-1] + 1, cols[0]:cols[-1] + 1]
+    lh = int(H * 0.6); lw = min(int(lh * m.shape[1] / m.shape[0]), W - 40)
+    a = reamostrar(m, lh, lw)[..., None]
+    y0, x0 = (H - lh) // 2, (W - lw) // 2
+    rgb[y0:y0 + lh, x0:x0 + lw] = rgb[y0:y0 + lh, x0:x0 + lw] * (1 - a) + srgb(0.10) * a
+    return imagem('Letreiro_Soleira', rgb)
+
+def material(nome, cor, rugosidade, img=None, brilho=0.5):
+    # brilho: o "Specular IOR Level" (0,5 é o normal); menos brilho para o
+    # plástico e a placa não ficarem cinza com a luz da cabine e da garagem
+    m = bpy.data.materials.new(nome); m.use_nodes = True; m.use_backface_culling = False
+    b = m.node_tree.nodes['Principled BSDF']
+    b.inputs['Base Color'].default_value = (*cor, 1); b.inputs['Roughness'].default_value = rugosidade
+    b.inputs['Specular IOR Level'].default_value = brilho
+    if img:
+        t = m.node_tree.nodes.new('ShaderNodeTexImage'); t.image = img
+        m.node_tree.links.new(t.outputs['Color'], b.inputs['Base Color'])
+    return m
+MATS_SOLEIRA = [bpy.data.materials['Pintura'], material('Plastico_Soleira', PLASTICO, 0.7, brilho=0.25),
+                material('Placa_Soleira', (1, 1, 1), 0.55, textura_placa(), brilho=0.25),
+                material('Letreiro_Soleira', (1, 1, 1), 0.7, textura_letreiro(), brilho=0.25),
+                material('Fenda_Soleira', (0.004, 0.004, 0.0045), 0.4)]
+
+# perfil (x, z) de fora para dentro, e o material de cada trecho
+PERFIL = [(0.835, 0.197), (0.830, 0.2005), (0.790, 0.2015), (0.786, 0.2003), (0.784, 0.2065),
+          (0.645, 0.2065), (0.633, 0.2215), (0.618, 0.2255), (0.606, 0.2150), (0.600, 0.165)]
+MAT_PERFIL = [0, 0, 0, 1, 1, 1, 1, 1, 1]
+PLACA = dict(x0=0.668, x1=0.765, y0=-0.66, y1=0.10, z=0.2072, raio=0.008)
+FENDA = dict(x0=0.650, x1=0.660, y0=-0.06, y1=0.02, z=0.2071, raio=0.004)
+LETREIRO_Y = -0.42
+def soleira(lado, y0=-1.017, y1=0.62, n=40):
+    sx = 1 if lado > 0 else -1
+    bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap')
+    def face(vs, mat, uvs=None):
+        if sx > 0: vs, uvs = vs[::-1], (uvs[::-1] if uvs else None)
+        f = bm.faces.new(vs); f.material_index = mat
+        if uvs:
+            for l, c in zip(f.loops, uvs): l[uv].uv = c
+        return f
+    ys = [y0 + (y1 - y0) * j / n for j in range(n + 1)]
+    grade = [[bm.verts.new((sx * x, y, z)) for (x, z) in PERFIL] for y in ys]
     for j in range(n):
-        for i in range(2): bm.faces.new([lin[j][i], lin[j][i + 1], lin[j + 1][i + 1], lin[j + 1][i]])
+        for k in range(len(PERFIL) - 1):
+            # ordem de cima para baixo (normal para cima no lado de -x; o face() inverte no outro lado)
+            face([grade[j][k], grade[j][k + 1], grade[j + 1][k + 1], grade[j + 1][k]], MAT_PERFIL[k])
+    def arredondado(d, mat, uvf):
+        pts = []
+        for cx, cy, a0 in ((d['x1'] - d['raio'], d['y0'] + d['raio'], -90), (d['x1'] - d['raio'], d['y1'] - d['raio'], 0),
+                           (d['x0'] + d['raio'], d['y1'] - d['raio'], 90), (d['x0'] + d['raio'], d['y0'] + d['raio'], 180)):
+            for i in range(5):
+                a = math.radians(a0 + 22.5 * i); pts.append((cx + d['raio'] * math.cos(a), cy + d['raio'] * math.sin(a)))
+        vs = [bm.verts.new((sx * x, y, d['z'])) for x, y in pts]
+        # pts está em sentido anti-horário visto de cima no lado +x: normal para cima
+        f = bm.faces.new(vs if sx > 0 else vs[::-1]); f.material_index = mat
+        for l in f.loops:
+            l[uv].uv = uvf(abs(l.vert.co.x), l.vert.co.y)
+    comp = PLACA['y1'] - PLACA['y0']; larg = PLACA['x1'] - PLACA['x0']
+    # leitura de quem está do lado de fora: da frente para trás do lado +x, de trás para a frente do outro
+    arredondado(PLACA, 2, lambda x, y: (((y - PLACA['y0']) if sx > 0 else (PLACA['y1'] - y)) / comp, (PLACA['x1'] - x) / larg))
+    arredondado(FENDA, 4, lambda x, y: (0, 0))
+    # PORSCHE na rampa da borda de dentro, 0,4 mm acima dela
+    (xa, za), (xb, zb) = PERFIL[5], PERFIL[6]
+    d = Vector((xb - xa, zb - za)); h = d.length; nrm = Vector((-d.y, d.x)).normalized()
+    if nrm.y < 0: nrm = -nrm
+    L = h * 1024 / 96
+    A = (xa + nrm.x * 0.0004, za + nrm.y * 0.0004); B = (xb + nrm.x * 0.0004, zb + nrm.y * 0.0004)
+    ya, yb = LETREIRO_Y - L / 2, LETREIRO_Y + L / 2
+    q = [bm.verts.new((sx * A[0], ya, A[1])), bm.verts.new((sx * A[0], yb, A[1])),
+         bm.verts.new((sx * B[0], yb, B[1])), bm.verts.new((sx * B[0], ya, B[1]))]
+    us = [0, 1, 1, 0] if sx > 0 else [1, 0, 0, 1]
+    # q na ordem dada tem a normal para fora no lado +x; face() vira o lado +x, então vai ao contrário
+    face(q[::-1], 3, [(us[3], 1), (us[2], 1), (us[1], 0), (us[0], 0)])
     bm.normal_update()
     nome = 'Soleira_' + ('E' if lado > 0 else 'D')
     me = bpy.data.meshes.new(nome); bm.to_mesh(me); bm.free()
-    me.materials.append(bpy.data.materials['Pintura'])
+    for m in MATS_SOLEIRA: me.materials.append(m)
     ob = bpy.data.objects.new(nome, me); sc.collection.objects.link(ob); ob.parent = raiz
 for lado in (1, -1): soleira(lado)
 
